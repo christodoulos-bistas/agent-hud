@@ -111,6 +111,7 @@ test('renderCard reply shows the first 200 chars of last_assistant_message', () 
   assert.ok(html.includes('class="ans parch'));
   assert.ok(html.includes('placeholder="Reply…"'));
   assert.ok(html.includes('No reply'));
+  assert.match(html, /<button type="button" class="open" data-act="noreply" title="Let the chat finish without a reply">No reply<\/button>/);
   assert.ok(!renderCard(reply(XSS)).includes('<img'));
 });
 

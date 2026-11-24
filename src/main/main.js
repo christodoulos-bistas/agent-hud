@@ -33,7 +33,7 @@ const STAGE_TICK_MS = 1000;
 // The holds (R1): set here only. Each card carries its own (holdMs, expiresAt) to the renderers.
 // Change a hold here and nowhere else. Plans are never held (notice-and-read: plans.js).
 const HOLD_MS = 60000;
-const REPLY_MS = 540000;
+const REPLY_MS = 300000; // v1.8: 5 min, because the chat is paused while a reply card waits (SPIKES.md v1.8)
 const POLL_MS = 3000;
 const PUSH_MS = 100;
 const WIDTH = 272;

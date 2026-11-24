@@ -121,7 +121,8 @@ function replyCard(card, leftMs, arming) {
     (said ? `<p class="said">“${esc(said)}”</p>` : '') +
     '<div class="reply"><input data-reply placeholder="Reply…" aria-label="Reply">' +
     '<button type="button" class="btn gold" data-act="send" disabled>Send</button></div>' +
-    timer(card, leftMs, 'Reply open', '<button type="button" class="open" data-act="noreply">No reply</button>') +
+    // v1.8: while this card waits the chat itself is paused (its Stop hook is held), so the card says so.
+    timer(card, leftMs, 'Chat paused', '<button type="button" class="open" data-act="noreply" title="Let the chat finish without a reply">No reply</button>') +
   '</div>';
 }
 

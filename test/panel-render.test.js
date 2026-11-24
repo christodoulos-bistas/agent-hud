@@ -220,7 +220,7 @@ test('v1.2 M6: permission and choice cards show the countdown to the 60 s hand-b
   const choiceCard = { id: 'c7', kind: 'choice', sessionId: 's1', display: 'a', cls: 'runesmith', canOpen: true, expiresAt: NOW + 30000,
     payload: { session_id: 's1', tool_input: { questions: [{ question: 'Which?', options: [{ label: 'A' }, { label: 'B' }] }] } } };
   assert.match(cardHtml(choiceCard), /Back to its window in <span data-left>0:30<\/span>/);
-  assert.match(cardHtml(replyCard()), /Reply open <span data-left>2:05<\/span>/,'the reply card keeps its own words');
+  assert.match(cardHtml(replyCard()), /Chat paused <span data-left>2:05<\/span>/, 'the reply card says the chat waits');
 });
 
 test('Codex detail: class line starts with the Codex tag and the Codex sprite; Claude has neither', () => {
