@@ -115,7 +115,8 @@ function choiceCard(card, leftMs, arming) {
 
 function replyCard(card, leftMs, arming) {
   const chars = Array.from(String(card.payload?.last_assistant_message ?? ''));
-  const said = chars.length > 200 ? `${chars.slice(0, 200).join('').trimEnd()}…` : chars.join('');
+  // v1.9: the whole message, in a box that scrolls (cards.css .said); only a huge one is cut, at PLAN_MAX.
+  const said = chars.length > PLAN_MAX ? `${chars.slice(0, PLAN_MAX).join('')}…` : chars.join('');
   return cardOpen(card, 'reply', { parch: true, arming }) +
     cardTop(card, '<span class="tick" aria-hidden="true">✓</span>') +
     (said ? `<p class="said">“${esc(said)}”</p>` : '') +

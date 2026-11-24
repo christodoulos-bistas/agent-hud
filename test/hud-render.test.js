@@ -2,6 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { esc, newlyIn, newlyNeeding, newlyFinished, keepFlashing, renderChip, chipOf, chipText, rowCentreY, renderRow, renderCard, renderParty, picksFrom, replyLeftMs, actionsArmed, clickAllowed, createRenderGate } from '../src/renderer/hud.js';
 import { GR, CLASSES, MOODS_BADGE, MOODS_ZEE, spriteSvg } from '../src/renderer/sprites.js';
 import { CLASS_IDS } from '../src/main/classes.js';
+import { PLAN_MAX } from '../src/renderer/cards.js';
 
 const XSS = '<img src=x onerror=alert(1)>';
 const agent = (o = {}) => ({
@@ -102,12 +103,13 @@ test('renderCard choice escapes labels and questions', () => {
   assert.ok(!renderCard(c).includes('<img'));
 });
 
-test('renderCard reply shows the first 200 chars of last_assistant_message', () => {
-  const head = 'All nine screens are exported. '.repeat(7).slice(0, 200);
-  const html = renderCard(reply(head + 'TAIL-NOT-SHOWN'));
-  assert.equal(head.length, 200);
-  assert.ok(html.includes(head));
-  assert.ok(!html.includes('TAIL-NOT-SHOWN'));
+test('v1.9: the reply card quotes the whole last message (capped at PLAN_MAX), escaped', () => {
+  const long = 'All nine screens are exported. '.repeat(40); // 1240 chars
+  const html = renderCard(reply(long));
+  assert.ok(html.includes(long.trimEnd()), 'not cut at 200 any more');
+  const huge = renderCard(reply('x'.repeat(PLAN_MAX + 50)));
+  assert.ok(huge.includes('x'.repeat(PLAN_MAX) + '…'));
+  assert.ok(!huge.includes('x'.repeat(PLAN_MAX + 1)));
   assert.ok(html.includes('class="ans parch'));
   assert.ok(html.includes('placeholder="Reply…"'));
   assert.ok(html.includes('No reply'));
@@ -599,4 +601,13 @@ test('v1.8: a capped "Your turn" row says to reply in its window instead of the 
   assert.ok(row.includes('8 replies in a row — reply in its window'));
   assert.ok(!row.includes('Done in 3s'));
   assert.ok(!renderRow(agent({ id: 'w', mood: 'working', stage: 'working', replyCapped: true })).includes('8 replies in a row'));
+});
+
+test('v1.9: the quote box is bounded and scrolls with a thin scrollbar', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync(new URL('../src/renderer/cards.css', import.meta.url), 'utf8');
+  const said = /\.said\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(said, /max-height:\s*[\d.]+em/);
+  assert.match(said, /overflow-y:\s*auto/);
+  assert.match(said, /scrollbar-width:\s*thin/);
 });
