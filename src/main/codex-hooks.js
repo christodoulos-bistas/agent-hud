@@ -57,6 +57,24 @@ export function hasLegacyCodexHooks(doc, command) {
   return Object.values(doc.hooks).some((groups) => Array.isArray(groups) && groups.some((g) => Array.isArray(g?.hooks) && g.hooks.some((h) => h?.command === legacy)));
 }
 
+// v1.9: the events whose HUD hook entry differs between two docs (an in-place rewrite changed it).
+export function ourChangedEvents(before, after, command) {
+  const oursIn = (doc, ev) => {
+    const groups = isObj(doc?.hooks) && Array.isArray(doc.hooks[ev]) ? doc.hooks[ev] : [];
+    return groups.flatMap((g) => (Array.isArray(g?.hooks) ? g.hooks.filter((h) => isOurs(h, command)) : []));
+  };
+  return CODEX_EVENTS.filter((ev) => !isDeepStrictEqual(oursIn(before, ev), oursIn(after, ev)));
+}
+
+// v1.9: Codex re-hashes a hook whose fields changed (a timeout too: Spike 15, "modified"), so an in-place
+// rewrite at the same position must not keep counting the old trusted hash. The approval memory for those
+// events turns pending on the hash Codex holds now: they read missing until Codex writes a new one.
+export function markRewritten(configToml, hooksPath, positions, memory, events) {
+  const next = approvalState(configToml, hooksPath, positions, memory).memory;
+  for (const ev of events) if (next[ev]) next[ev] = { ...next[ev], pending: true };
+  return next;
+}
+
 // v1.9: an installed set of ours that this version would write differently (the legacy command, or an old
 // timeout such as Stop's 10 s): start-up rewrites it in place. A doc without any of ours is never stale.
 export function codexHooksStale(doc, command) {

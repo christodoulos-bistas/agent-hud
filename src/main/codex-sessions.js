@@ -82,5 +82,15 @@ export function createCodexSessions({ now = Date.now, idleAfterMs = 900000, expi
 
   const has = (id) => list().some((s) => s.sessionId === id);
 
-  return { onEvent, list, has };
+  // v1.9: a reply sent from the HUD resumes the chat, and Codex announces nothing until its next tool call or
+  // Stop: mark it busy now, so its row reads Working and not Idle meanwhile.
+  function replied(id) {
+    const c = chats.get(id);
+    if (!c) return;
+    const at = now();
+    c.lastEventAt = at;
+    if (!c.busy) { c.busy = true; c.statusSince = at; }
+  }
+
+  return { onEvent, list, has, replied };
 }

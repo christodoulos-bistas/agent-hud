@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import {
   CODEX_EVENTS, codexHookCommand, installCodexHooks, removeCodexHooks, ourPositions, approvalMissing, approvalState,
-  installCodexHooksFile, removeCodexHooksFile, legacyCodexCommand, hasLegacyCodexHooks, codexHooksStale,
+  installCodexHooksFile, removeCodexHooksFile, legacyCodexCommand, hasLegacyCodexHooks, codexHooksStale, ourChangedEvents, markRewritten,
 } from '../src/main/codex-hooks.js';
 
 const OURS = '"C:\\x\\resources\\codex-hook.cmd"';
@@ -353,4 +353,22 @@ test('v1.9: codexHooksStale: an old Stop timeout or the legacy command is stale;
   assert.equal(codexHooksStale(foreignDoc(), OURS), false, 'not installed: nothing to upgrade');
   assert.equal(codexHooksStale({}, OURS), false);
   assert.equal(codexHooksStale(legacyDoc(), NEW), true);
+});
+
+test('v1.9 final review: an in-place rewrite needs Codex trust again (Codex re-hashes a hook whose timeout changed)', () => {
+  const now = installCodexHooks({}, OURS).doc;
+  const old = clone(now);
+  for (const g of old.hooks.Stop) for (const h of g.hooks) if (h.command === OURS) h.timeout = 10;
+  assert.deepEqual(ourChangedEvents(old, now, OURS), ['Stop']);
+  assert.deepEqual(ourChangedEvents(now, now, OURS), []);
+  const pos = ourPositions(now, OURS);
+  const trustedOld = cfgOf(posKeys(pos).map((k) => [...k, 'H-old']));
+  // Before the fix the memory saw the same position and hash and called Stop approved.
+  const learned = approvalState(trustedOld, HP, pos, {}).memory;
+  const marked = markRewritten(trustedOld, HP, pos, learned, ['Stop']);
+  assert.deepEqual(approvalState(trustedOld, HP, pos, marked).missing, ['Stop'], 'the old hash no longer counts for Stop');
+  const fresh = markRewritten(trustedOld, HP, pos, {}, ['Stop']);
+  assert.deepEqual(approvalState(trustedOld, HP, pos, fresh).missing, ['Stop'], 'also without any memory yet');
+  const retrusted = cfgOf(posKeys(pos).map(([ev, g, h]) => [ev, g, h, ev === 'Stop' ? 'H-new' : 'H-old']));
+  assert.deepEqual(approvalState(retrusted, HP, pos, marked).missing, [], 'Codex wrote the new hash: approved');
 });

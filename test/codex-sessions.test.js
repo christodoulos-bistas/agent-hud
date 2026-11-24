@@ -141,3 +141,15 @@ test('host retry stops after 3 failed attempts', () => {
   assert.equal(n, 3);
   assert.equal(cs.list()[0].host, 'unknown');
 });
+
+test('v1.9 final review: a reply sent from the HUD marks the Codex chat busy until its next Stop', () => {
+  const { cs, set } = setup();
+  cs.onEvent(ev(ID1, 'UserPromptSubmit', 0));
+  set(10); cs.onEvent(ev(ID1, 'Stop', 10));
+  assert.equal(cs.list().find((x) => x.sessionId === ID1).status, 'idle');
+  set(20); cs.replied(ID1);
+  assert.equal(cs.list().find((x) => x.sessionId === ID1).status, 'busy');
+  cs.replied('unknown-id'); // nothing to mark, no throw
+  set(30); cs.onEvent(ev(ID1, 'Stop', 30));
+  assert.equal(cs.list().find((x) => x.sessionId === ID1).status, 'idle');
+});

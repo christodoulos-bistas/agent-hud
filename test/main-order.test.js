@@ -36,3 +36,12 @@ test('v1.8 final review: typing or switching tabs in the panel ends the follow',
     assert.match(body, /follow\s*=\s*null/, `${ch} clears follow`);
   }
 });
+
+test('v1.9 final review: the Codex hook upgrade marks rewritten events untrusted before re-trusting', () => {
+  const body = src.slice(src.indexOf('function upgradeCodexHooks'), src.indexOf('\n}\n', src.indexOf('function upgradeCodexHooks')));
+  const mark = body.indexOf('markRewritten(');
+  assert.ok(mark > 0, 'upgradeCodexHooks calls markRewritten');
+  assert.ok(mark < body.indexOf('trustCodex('), 'before the auto-trust');
+  const answer = src.slice(src.indexOf('function answerCard'), src.indexOf('\n}\n', src.indexOf('function answerCard')));
+  assert.match(answer, /codexSessions\.replied\(/, 'a Codex reply marks the chat busy');
+});

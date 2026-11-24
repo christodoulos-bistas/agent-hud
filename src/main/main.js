@@ -12,7 +12,7 @@ import { createClassEngine } from './classes.js';
 import { createQueue } from './queue.js';
 import { isDeepStrictEqual } from 'node:util';
 import { installHooks, uninstallHooks, unmergeHooks } from './settings-hooks.js';
-import { codexHookCommand, installCodexHooksFile, removeCodexHooksFile, ourPositions, codexHooksStale } from './codex-hooks.js';
+import { codexHookCommand, installCodexHooksFile, removeCodexHooksFile, ourPositions, codexHooksStale, ourChangedEvents, markRewritten } from './codex-hooks.js';
 import { findCodexExe, trustCodexHooks } from './codex-trust.js';
 import { createHookServer } from './hook-server.js';
 import { readSessionFiles, listSessions } from './sessions.js';
@@ -640,6 +640,8 @@ function answerCard(id, response) {
   // An answer that doesn't fit its card is handed back to the session's own window.
   const encoded = encodeAnswer(item, response, { record: recordAllowed(sessionById(item.sessionId) ?? { source: item.source }) });
   if (encoded && item.kind === 'reply') store.replySent(item.sessionId); // Claude carries on: not "finished"
+  // v1.9: a Codex chat announces nothing until its next tool call or Stop: mark it busy now (not Idle).
+  if (encoded && item.kind === 'reply' && item.source === 'codex') { codexSessions.replied(item.sessionId); store.setSessions(merged(), { poll: false }); }
   // Sent from the open card: its chat's next reply card opens by itself (stackFollow).
   if (encoded && item.kind === 'reply' && String(pick.expandedId) === String(item.id)) follow = item.sessionId;
   if (encoded && item.kind === 'permission' && response.kind === 'deny') store.permissionDenied(item); // R8a
@@ -1053,6 +1055,16 @@ function upgradeCodexHooks() {
     return false;
   }
   if (!r.changed) return false;
+  // Codex re-hashes a rewritten hook (Spike 15: "modified"), and ours sit at the same positions, so the old
+  // trusted hash must stop counting for those events: they read untrusted until Codex trusts them again.
+  try {
+    const after = readJson(CODEX_PATH);
+    let configText = '';
+    try { configText = fs.readFileSync(path.join(path.dirname(CODEX_PATH), 'config.toml'), 'utf8'); } catch { /* none yet */ }
+    const memory = cfg.codexApproval && typeof cfg.codexApproval === 'object' ? cfg.codexApproval : {};
+    cfg.codexApproval = markRewritten(configText, CODEX_PATH, ourPositions(after, CODEX_COMMAND), memory, ourChangedEvents(doc, after, CODEX_COMMAND));
+    saveConfig(configFile, cfg);
+  } catch (err) { log('codex approval memory', err); }
   if (cfg.codexAutoTrust === true) trustCodex({ reason: 'startup' });
   else notify('Agent HUD updated its Codex hooks', CODEX_APPROVE_BALLOON);
   refreshMenu();
