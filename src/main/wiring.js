@@ -175,7 +175,8 @@ export function stackExpand(state, cardId, cards) {
 // its next reply card opens by itself, so a back-and-forth needs no click per turn. Only a reply card,
 // never over another open card; following ends when the card comes, or when the chat stops working
 // without one (the turn ended, another kind of card, the chat went). Run on every push, after stackUpdate.
-export function stackFollow(state, cards, follow, agents) {
+export const FOLLOW_GRACE_MS = 2000;
+export function stackFollow(state, cards, follow, agents, now = Date.now()) {
   if (follow == null) return { state, follow: null };
   const id = String(follow);
   const card = (Array.isArray(cards) ? cards : []).find((c) => c?.kind === 'reply' && String(c.sessionId) === id);
@@ -183,8 +184,11 @@ export function stackFollow(state, cards, follow, agents) {
   const agent = (Array.isArray(agents) ? agents : []).find((a) => String(a?.id) === id);
   const busy = agent?.stage === 'working' || agent?.stage === 'thinking';
   // The Stop reaches the store a moment before its reply card is queued, and a push can run in between
-  // (live check v1.8): "Your turn" keeps the follow while a reply card can still come (opted in, not capped).
-  const cardComing = agent?.stage === 'turn' && agent.replyOptIn === true && agent.replyCapped !== true;
+  // (live check v1.8): "Your turn" keeps the follow for a moment while a reply card can still come (opted in,
+  // not capped, the turn ended within FOLLOW_GRACE_MS). A turn that ended without one (the HUD hidden, Esc
+  // in the chat) ends it, so a much later card never opens by itself (final review I1).
+  const fresh = Number.isFinite(agent?.stageSince) && now - agent.stageSince <= FOLLOW_GRACE_MS;
+  const cardComing = agent?.stage === 'turn' && fresh && agent.replyOptIn === true && agent.replyCapped !== true;
   return { state, follow: busy || cardComing ? id : null };
 }
 

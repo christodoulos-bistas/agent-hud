@@ -27,3 +27,12 @@ test('v1.8: a reply sent from the open card follows its chat; pushes run stackFo
   const apply = src.slice(src.indexOf('function apply('), src.indexOf('\n}\n', src.indexOf('function apply(')));
   assert.match(apply, /follow\s*=\s*null/);
 });
+
+test('v1.8 final review: typing or switching tabs in the panel ends the follow', () => {
+  for (const ch of ["'panel:setInteractive'", "'panel:setTab'", "'panel:askSide'"]) {
+    const at = src.indexOf(`fromPanel(${ch}`);
+    assert.ok(at > 0, `${ch} handler exists`);
+    const body = src.slice(at, src.indexOf('\n', src.indexOf(');', at)) + 1);
+    assert.match(body, /follow\s*=\s*null/, `${ch} clears follow`);
+  }
+});

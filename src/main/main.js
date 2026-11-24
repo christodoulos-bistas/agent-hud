@@ -160,7 +160,7 @@ const pushNow = guarded('push', () => {
   // An expanded card that went folds (an auto selection goes back to what was open); a card the user
   // hasn't seen brings a hidden stack back.
   pick = stackUpdate(pick, snap.cards);
-  ({ state: pick, follow } = stackFollow(pick, snap.cards, follow, snap.agents));
+  ({ state: pick, follow } = stackFollow(pick, snap.cards, follow, snap.agents, Date.now()));
   // A selection the user made closes when its agent left the list, or the HUD was hidden or collapsed.
   // One an expanded card made stays until the card goes (its agent can be missing from the list for a
   // poll or two; the panel shows no details meanwhile).
@@ -741,12 +741,14 @@ fromPanel('panel:openPlan', (cardId) => {
 fromPanel('panel:dismissPlan', (cardId) => { if (store.dismissNotice(String(cardId))) push(); });
 // The Side questions tab (Claude chats only): switch tab, ask, copy an answer, ask a failed one again.
 fromPanel('panel:setTab', (id, tab) => {
+  follow = null; // the user is doing something else in the panel: stop following a chat (v1.8)
   const sid = sideSession(id);
   if (!sid) return;
   side.setTab(sid, tab); // no onChange: push the detail (and the viewing) here
   pushDetail();
 });
 fromPanel('panel:askSide', (id, text) => {
+  follow = null;
   const sid = sideSession(id);
   if (sid) side.start(sid, text, ctxFor(sid));
 });
@@ -762,7 +764,7 @@ fromPanel('panel:retrySide', (id, entryId) => {
 });
 fromPanel('panel:answer', answerCard);
 fromPanel('panel:release', releaseCard);
-fromPanel('panel:setInteractive', (on) => setInteractiveOf(panelWin, !!on));
+fromPanel('panel:setInteractive', (on) => { if (on) follow = null; setInteractiveOf(panelWin, !!on); }); // typing: never switch the panel away (v1.8)
 fromPanel('panel:reportHeight', (px) => {
   const h = Number(px);
   // An emptied panel (no detail) reports 0: keep the last height for the next one.

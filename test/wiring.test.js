@@ -799,9 +799,13 @@ test('v1.8: stackFollow expands the followed chat\'s next reply card, and only t
   assert.equal(stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn' }]).follow, null, 'the turn ended without a card');
   // The Stop reaches the store a moment before its reply card is queued (hook-server: onEvent, then route),
   // and a push can run in between (SPIKES.md v1.8, reply 6): an opted-in chat under the cap keeps the follow.
-  const between = stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn', replyOptIn: true, replyCapped: false }]);
+  const T = 5_000_000;
+  const between = stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn', stageSince: T - 300, replyOptIn: true, replyCapped: false }], T);
   assert.equal(between.follow, 's1', 'its reply card is about to be queued');
-  assert.equal(stackFollow(between.state, [reply], between.follow, [{ id: 's1', stage: 'needs', replyOptIn: true }]).state.expandedId, 'r2');
-  assert.equal(stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn', replyOptIn: true, replyCapped: true }]).follow, null, 'capped: no card will come');
+  assert.equal(stackFollow(between.state, [reply], between.follow, [{ id: 's1', stage: 'needs', replyOptIn: true }], T).state.expandedId, 'r2');
+  assert.equal(stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn', stageSince: T - 300, replyOptIn: true, replyCapped: true }], T).follow, null, 'capped: no card will come');
+  // Final review I1: only a moment's grace. A turn that ended without a card (HUD hidden, Esc) ends the follow.
+  assert.equal(stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn', stageSince: T - 2500, replyOptIn: true }], T).follow, null, 'no card came in time');
+  assert.equal(stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn', replyOptIn: true }], T).follow, null, 'no stage time: no grace');
   assert.equal(stackFollow(s0, [], 's1', []).follow, null, 'the chat went');
 });
