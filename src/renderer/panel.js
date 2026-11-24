@@ -2,7 +2,7 @@
 // the tests; bootPanel wires it to the DOM and to window.panel from the preload. Every string that
 // comes from the detail goes through esc() before it reaches markup.
 import { spriteSvg } from './sprites.js';
-import { esc, renderChip, chipOf, className, createRenderGate, patch, sourceOf, srcTag } from './hud.js';
+import { esc, renderChip, chipOf, className, createRenderGate, patch, sourceOf, srcTag, CAPPED_LINE } from './hud.js';
 import { renderBubble, renderCard, cardLeftMs, mountCards, actionsArmed } from './cards.js';
 import { fmtDuration } from './format.js';
 import { renderTabs, renderSideTab } from './side-tab.js';
@@ -103,8 +103,10 @@ export function renderStack(stack, nowMs = Date.now(), cardOpts = {}) {
 function finishedBlock(d) {
   const m = typeof d.lastMessage === 'string' ? d.lastMessage : '';
   const r = typeof d.recap === 'string' ? d.recap : '';
-  if (d.stage !== 'turn' || (!m && !r)) return '';
-  return '<p class="lbl">Finished</p>' + (r ? `<p class="recap">${esc(r)}</p>` : '') + (m ? `<p class="finished">${esc(m)}</p>` : '');
+  const capped = d.replyCapped === true; // v1.8: the HUD stopped holding replies at Claude Code's limit
+  if (d.stage !== 'turn' || (!m && !r && !capped)) return '';
+  return '<p class="lbl">Finished</p>' + (capped ? `<p class="recap">${esc(CAPPED_LINE)}</p>` : '') +
+    (r ? `<p class="recap">${esc(r)}</p>` : '') + (m ? `<p class="finished">${esc(m)}</p>` : '');
 }
 
 export function renderPanel(detail, nowMs = Date.now()) {

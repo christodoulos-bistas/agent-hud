@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { activityLine, createStore } from '../src/main/store.js';
+import { activityLine, createStore, REPLY_CAP } from '../src/main/store.js';
 import { createQueue } from '../src/main/queue.js';
 import { createClassEngine } from '../src/main/classes.js';
 
@@ -832,4 +832,34 @@ test('v1.7: ✕ clears unseen; the next finished turn lights it again', () => {
   assert.equal(store.snapshot().agents[0].unseen, false);
   set(1030); store.onEvent(ev('s1', 'Stop', 1030));
   assert.equal(store.snapshot().agents[0].unseen, true);
+});
+
+test('v1.8: after 8 HUD replies in a row the next Stop is not held, and the chat shows it is capped', () => {
+  const { store, set } = setup(1000);
+  store.setSessions([S('s1')]);
+  store.setReplyOptIn('s1', true);
+  for (let i = 0; i < 7; i++) store.replySent('s1');
+  assert.equal(store.wantsReply('s1'), true);
+  store.replySent('s1');
+  assert.equal(store.wantsReply('s1'), false, 'the 9th would be ignored by Claude Code');
+  set(1010); store.onEvent(ev('s1', 'Stop', 1010));
+  assert.equal(store.snapshot().agents[0].replyCapped, true);
+  assert.equal(store.detail('s1').replyCapped, true);
+  set(1020); store.onEvent(ev('s1', 'UserPromptSubmit', 1020, { raw: { prompt: '<task-notification>x</task-notification>' } }));
+  assert.equal(store.wantsReply('s1'), false, 'a synthetic prompt is not the user');
+  set(1030); store.onEvent(ev('s1', 'UserPromptSubmit', 1030, { raw: { prompt: 'typed in the chat' } }));
+  assert.equal(store.wantsReply('s1'), true, 'a real prompt resets the run');
+  assert.equal(store.snapshot().agents[0].replyCapped, false, 'not in turn any more');
+});
+
+test('v1.8: any tool call resets the run, a helper\'s too; opted out is never capped', () => {
+  const { store } = setup(1000);
+  store.setSessions([S('s1'), S('s2')]);
+  store.setReplyOptIn('s1', true);
+  for (let i = 0; i < 8; i++) { store.replySent('s1'); store.replySent('s2'); }
+  store.onEvent(ev('s1', 'PreToolUse', 1005, { toolName: 'Read', raw: { agent_id: 'h1' } }));
+  assert.equal(store.wantsReply('s1'), true);
+  assert.equal(REPLY_CAP, 8);
+  store.onEvent(ev('s2', 'Stop', 1010));
+  assert.equal(store.snapshot().agents.find((a) => a.id === 's2').replyCapped, false);
 });

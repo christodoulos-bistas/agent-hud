@@ -593,3 +593,10 @@ test('v1.7: the finish flash pulses from and back to the row\'s own glow (no dip
   const outside = css.replace(/@media \(prefers-reduced-motion: reduce\)\s*\{[^]*?\n\}/, '');
   assert.doesNotMatch(outside, /\.(row|face)\.glow-done\s*\{[^}]*box-shadow/, 'with motion on, no static flash style sits under the animation');
 });
+
+test('v1.8: a capped "Your turn" row says to reply in its window instead of the recap', () => {
+  const row = renderRow(agent({ id: 't', mood: 'done', stage: 'turn', replyCapped: true, recap: 'Done in 3s · no tool steps' }));
+  assert.ok(row.includes('8 replies in a row — reply in its window'));
+  assert.ok(!row.includes('Done in 3s'));
+  assert.ok(!renderRow(agent({ id: 'w', mood: 'working', stage: 'working', replyCapped: true })).includes('8 replies in a row'));
+});

@@ -407,3 +407,10 @@ test('ask box: the box and its input are data-deep and keyed, so the patch keeps
   assert.match(h, /<input type="text" data-key="side-ask-input" data-deep data-side-ask /);
   assert.match(h, /<button type="button" data-key="side-ask-btn" class="btn gold" data-act="side-ask">Ask/);
 });
+
+test('v1.8: a capped chat in "Your turn" shows the capped line under Finished; never outside turn', () => {
+  const h = renderPanel(detail({ stage: 'turn', current: null, lastMessage: '', recap: null, replyCapped: true }), NOW);
+  assert.ok(h.includes('<p class="lbl">Finished</p>'));
+  assert.ok(h.includes('8 replies in a row — reply in its window'));
+  assert.ok(!renderPanel(detail({ stage: 'working', replyCapped: true }), NOW).includes('8 replies in a row'));
+});

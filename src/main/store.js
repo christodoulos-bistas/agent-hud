@@ -11,6 +11,10 @@ const isSynthetic = (ev) => String((ev.raw || {}).prompt || '').trim().startsWit
 
 export { activityLine } from './steps.js';
 
+// v1.8: Claude Code takes at most 8 Stop-hook continuations in a row (it ignores the 9th; SPIKES.md v1.8),
+// counted until Claude calls a tool. The HUD stops holding replies there, so no reply is lost.
+export const REPLY_CAP = 8;
+
 
 export function createStore({ engine, queue, now = Date.now, stepLog, plans = createPlanNotices(), onError = (e) => console.error(e), canOpen = () => true, side = null }) {
   // Whether "open window" can focus this session (main knows where code.cmd is); unknown session → false.
@@ -18,6 +22,7 @@ export function createStore({ engine, queue, now = Date.now, stepLog, plans = cr
   let sessions = [];
   const state = new Map();
   const optIn = new Map();
+  const replyRun = new Map(); // id -> HUD replies sent in a row (v1.8)
   const hidden = new Map(); // id -> when the user hid it with ✕ (v1.3; memory only)
   const steps = stepLog ?? createStepLog({});
   const stages = new Map(); // id -> { stage, since }
@@ -45,9 +50,10 @@ export function createStore({ engine, queue, now = Date.now, stepLog, plans = cr
     };
     if (e === 'UserPromptSubmit') {
       active();
-      if (!isSynthetic(ev)) { s.activity = activityLine(ev); s.wakeAt = ev.at; } // a new turn wakes a ✕-hidden chat
+      if (!isSynthetic(ev)) { s.activity = activityLine(ev); s.wakeAt = ev.at; replyRun.delete(ev.sessionId); } // a new turn wakes a ✕-hidden chat
     } else if (e === 'PreToolUse') {
       active();
+      replyRun.delete(ev.sessionId); // any tool call (a helper's too) resets Claude Code's count
       s.activity = activityLine(ev);
     } else if (typeof e === 'string' && e.startsWith('PostToolUse')) {
       active();
@@ -80,7 +86,7 @@ export function createStore({ engine, queue, now = Date.now, stepLog, plans = cr
       const n = (missed.get(old.sessionId) ?? 0) + 1;
       if (n < 2) { missed.set(old.sessionId, n); held.push(old); continue; }
       missed.delete(old.sessionId);
-      engine.forget(old.sessionId); steps.forget(old.sessionId); stages.delete(old.sessionId); unseen.delete(old.sessionId); state.delete(old.sessionId); optIn.delete(old.sessionId);
+      engine.forget(old.sessionId); steps.forget(old.sessionId); stages.delete(old.sessionId); unseen.delete(old.sessionId); state.delete(old.sessionId); optIn.delete(old.sessionId); replyRun.delete(old.sessionId);
       hidden.delete(old.sessionId); plans.forget(old.sessionId);
     }
     if (poll) for (const id of keep) missed.delete(id);
@@ -97,7 +103,9 @@ export function createStore({ engine, queue, now = Date.now, stepLog, plans = cr
   function setReplyOptIn(id, on) { optIn.set(id, !!on); }
   // Whether a Stop for this chat should hold a reply card: its "wait for my reply" box, visible, tucked or
   // hidden alike (final review I2; a reply card is `needs`, so it brings a hidden chat back).
-  const wantsReply = (id) => !!optIn.get(id) && sessions.some((x) => x.sessionId === id);
+  // Not past the cap: an 8th reply in a row was the last one Claude Code will take (v1.8).
+  const capped = (id) => (replyRun.get(id) ?? 0) >= REPLY_CAP;
+  const wantsReply = (id) => !!optIn.get(id) && sessions.some((x) => x.sessionId === id) && !capped(id);
 
   // A reply sent from the HUD resumes the session; no hook announces it (SPIKES.md 3a), so mark it here.
   function replySent(id) {
@@ -107,6 +115,7 @@ export function createStore({ engine, queue, now = Date.now, stepLog, plans = cr
     s.lastMainActivityAt = t;
     s.stoppedAt = null;
     s.activity = 'thinking';
+    replyRun.set(id, (replyRun.get(id) ?? 0) + 1);
   }
 
   // A permission denied from the HUD may get no Post event (R8a): its step closes as "Denied" now, so
@@ -162,6 +171,7 @@ export function createStore({ engine, queue, now = Date.now, stepLog, plans = cr
         tuck,
         sideDot: (sess.source ?? 'claude') === 'claude' && !!side?.dot(id),
         unseen: unseen.has(id),
+        replyCapped: stage === 'turn' && !!optIn.get(id) && capped(id),
       };
     });
     return agents;
@@ -230,6 +240,7 @@ export function createStore({ engine, queue, now = Date.now, stepLog, plans = cr
       lastMessage: a.stage === 'turn' ? (view.lastMessage ?? null) : null,
       recap: a.stage === 'turn' ? recapOf(view.recap, view.taskAt) : null,
       side: (sess.source ?? 'claude') === 'claude' && side ? side.view(id) : null,
+      replyCapped: a.replyCapped,
     };
   }
 

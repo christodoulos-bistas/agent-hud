@@ -55,6 +55,8 @@ const SEAL = () => `<span class="seal" role="img" aria-label="Needs you">${sealS
 
 const STAGES = new Set(['needs', 'turn', 'thinking', 'working', 'idle']);
 const STAGE_OF_MOOD = { needs: 'needs', done: 'turn', working: 'working', idle: 'idle' };
+// v1.8: the row and panel line for a chat at Claude Code's 8-replies-in-a-row limit.
+export const CAPPED_LINE = '8 replies in a row — reply in its window';
 const CHIP_LABEL = { stuck: '⚠ Stuck?', needs: 'Needs you', turn: 'Your turn', think: 'Thinking', work: 'Working', idle: 'Idle' };
 const finite = (v) => v != null && Number.isFinite(Number(v));
 
@@ -188,7 +190,9 @@ export function renderRow(agent, { ask, selected = false, tucked = false, highli
   let fam = '';
   for (let i = 1; i <= fams; i++) fam += `<span class="fam f${i}">${famSvg(source)}</span>`;
   // A finished turn's recap replaces "finished" on the sub-line.
-  const recap = a.recap && chipState(a).cls === 'turn' && !handed ? String(a.recap) : null;
+  const inTurnChip = chipState(a).cls === 'turn' && !handed;
+  // v1.8: at Claude Code's 8-in-a-row limit the HUD didn't hold this Stop; the reply goes in the chat itself.
+  const recap = inTurnChip && a.replyCapped ? CAPPED_LINE : (a.recap && inTurnChip ? String(a.recap) : null);
   const line = handed
     ? (a.canOpen === false
       ? '<span class="link">Waiting in its window</span>'
