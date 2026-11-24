@@ -505,11 +505,11 @@ test('v1.3: nothing visible but chats tucked → "All quiet — every chat is tu
   assert.match(renderParty({ agents: [], tucked: [], counts: { total: 0, needs: 0 } }), /No agents are running\./);
 });
 
-test('Codex row: tag before the class, Codex sprite and familiars, no wait button; Claude row has none', () => {
+test('v1.9 Codex row: tag before the class, Codex sprite and familiars, a wait button; Claude row has no tag', () => {
   const cx = renderRow(agent({ source: 'codex', familiars: 1 }));
   assert.ok(cx.includes('<span class="src">Codex</span> · <span class="cls">'));
   assert.ok(cx.includes('#8ef5c6'));
-  assert.ok(!cx.includes('data-act="wait"'));
+  assert.ok(cx.includes('data-act="wait"'), 'v1.9: Codex rows can wait for a reply too');
   const cl = renderRow(agent({ familiars: 1 }));
   assert.ok(!cl.includes('class="src"'));
   assert.ok(!cl.includes('#8ef5c6'));

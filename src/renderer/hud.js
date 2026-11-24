@@ -213,7 +213,8 @@ export function renderRow(agent, { ask, selected = false, tucked = false, highli
     '<div class="who">' +
       `<button type="button" class="who-n" data-act="select" data-session="${id}" aria-pressed="${selected ? 'true' : 'false'}" title="Show details">${esc(a.display)}</button>` +
       `<div class="who-d${handed ? ' handed' : ''}">${line}</div>` +
-      (source === 'codex' ? '' : `<button type="button" class="wait" data-act="wait" data-session="${id}" aria-pressed="${a.replyOptIn ? 'true' : 'false'}"><i></i>wait for my reply</button>`) +
+      // v1.9: Codex chats can wait for a reply too (Spike 15).
+      `<button type="button" class="wait" data-act="wait" data-session="${id}" aria-pressed="${a.replyOptIn ? 'true' : 'false'}"><i></i>wait for my reply</button>` +
     '</div>' +
     `<span class="mark">${sideDot}${rowChip(a)}</span>` + sideQ + hide +
   '</div>';

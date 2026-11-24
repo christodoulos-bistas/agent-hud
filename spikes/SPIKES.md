@@ -628,3 +628,49 @@ card waits, then type a message in the chat itself.
 | VS Code panel | | |
 | CLI | | |
 | Claude desktop | | |
+
+## Spike 15 - Codex Stop continuation (2026-11-24, Codex 0.167.0-alpha.4.1)
+
+`codex exec` in a scratch folder, `--dangerously-bypass-hook-trust`, with the Stop hook passed as a `-c hooks.Stop=` override
+(nothing written to `~/.codex`). The hook answered the run's first Stop, and let later Stops through.
+
+| Stop answer | Codex continued | Output |
+| --- | --- | --- |
+| `{decision: "block", reason}` | yes; a 2nd Stop came with `stop_hook_active: true` | `PINEAPPLE` |
+| `{hookSpecificOutput: {hookEventName: "Stop", additionalContext}}` | no | `ONE` |
+
+- So Codex replies use `decision: block`, and Claude replies keep `additionalContext` (v1.8).
+- Codex Stop payload keys: `session_id`, `turn_id`, `transcript_path`, `cwd`, `hook_event_name`, `model`,
+  `permission_mode`, `stop_hook_active`, `last_assistant_message`.
+- Codex trusts each hook by a `trusted_hash` (`[hooks.state.'<hooks.json>:stop:<g>:<h>']` in config.toml).
+  Changing the HUD's Stop timeout (10 s → 600 s) makes it a new, untrusted hook. On start, `upgradeCodexHooks`
+  rewrites it in place, then auto-trusts it (when consented) or shows the approve balloon.
+- The "hook: Stop Failed" lines on stderr came from other tools' Stop hooks in the user's `~/.codex/hooks.json`.
+- `codex exec` with a piped stdin waits for a prompt on it: spawn it with stdin ignored.
+
+## Live check - Codex replies and the full message (v1.9)
+
+RUN 2026-11-24. Setup:
+- an isolated dev HUD (temp userData, port 47911, `--remote-debugging-port=9333`);
+- one real `codex exec` in a scratch folder, hooked through the real `resources/codex-bridge.cjs` by
+  `-c hooks.{SessionStart,UserPromptSubmit,Stop}` overrides;
+- a `.cmd` that sets `APPDATA` to a temp folder whose `agent-hud\config.json` held the dev port and secret.
+
+| Check | Result |
+| --- | --- |
+| The Codex row appears; its "wait for my reply" toggle | ✓ opted in |
+| Codex's Stop held as a reply card | ✓ |
+| A 1,222-char message in the card | box 146 px tall, 549 px of content, scrolls, thin scrollbar ✓ |
+| Reply from the panel ("Reply with only the word PINEAPPLE.") | Codex answered `PINEAPPLE` ✓ |
+| The next reply card opened by itself | ✓ |
+| "No reply" | Codex finished, exit 0 ✓ |
+
+### By hand (PENDING)
+
+| Host | "Running hooks" while the card waits | Carries on after a reply |
+| --- | --- | --- |
+| Codex CLI (interactive) | | |
+| Codex in VS Code | | |
+| Codex app | | |
+
+- After installing this version: did Codex ask you to trust the HUD's Stop hook again, or did auto-trust handle it?
