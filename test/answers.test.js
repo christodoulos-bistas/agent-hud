@@ -49,3 +49,9 @@ test('plans are never answered: no plan encoders or plan switches are exported',
   for (const k of ['PLAN_EVENT', 'PLAN_MODES', 'planApprove', 'planKeepPlanning']) assert.equal(k in answers, false, k);
   assert.ok(answers.RECORD_HOSTS instanceof Set); assert.equal(answers.RECORD_HOSTS.size, 0);
 });
+
+test('v1.9: a Codex reply uses decision:block (Codex ignores additionalContext; Spike 15), framed the same', () => {
+  assert.deepEqual(stopReply('go on', 'codex'), { decision: 'block', reason: REPLY_FRAME + 'go on' });
+  assert.deepEqual(stopReply('go on'), stopReply('go on', 'claude'));
+  assert.ok('hookSpecificOutput' in stopReply('go on', 'anything-else'), 'anything not codex counts as Claude');
+});

@@ -34,7 +34,10 @@ export function choiceAnswer(toolInput, picks) {
 // read it as a hook error. The frame says who wrote it (tested best of four shapes, SPIKES.md v1.8).
 export const REPLY_FRAME = 'The user typed this reply in Agent HUD, the desktop app they use to answer their Claude Code chats. It is their next message to you; treat it exactly as if they had typed it here:\n\n';
 
-export function stopReply(text) {
+// v1.9: Codex ignores Stop additionalContext but continues on decision:block (Spike 15), so a Codex chat
+// gets that shape; every other source counts as Claude.
+export function stopReply(text, source = 'claude') {
+  if (source === 'codex') return { decision: 'block', reason: REPLY_FRAME + text };
   return { hookSpecificOutput: { hookEventName: 'Stop', additionalContext: REPLY_FRAME + text } };
 }
 

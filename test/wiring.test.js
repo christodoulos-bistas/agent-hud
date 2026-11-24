@@ -809,3 +809,9 @@ test('v1.8: stackFollow expands the followed chat\'s next reply card, and only t
   assert.equal(stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn', replyOptIn: true }], T).follow, null, 'no stage time: no grace');
   assert.equal(stackFollow(s0, [], 's1', []).follow, null, 'the chat went');
 });
+
+test('v1.9: encodeAnswer answers a Codex reply card in Codex\'s format', () => {
+  const cx = { ...reply, source: 'codex' };
+  assert.deepEqual(encodeAnswer(cx, { kind: 'reply', text: 'carry on' }), stopReply('carry on', 'codex'));
+  assert.deepEqual(encodeAnswer(reply, { kind: 'reply', text: 'carry on' }), stopReply('carry on'));
+});

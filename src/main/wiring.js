@@ -39,7 +39,7 @@ function encodeDecision(item, response) {
     }
     case 'reply': {
       const text = typeof response.text === 'string' ? response.text.trim() : '';
-      return response.kind === 'reply' && text ? stopReply(text) : null;
+      return response.kind === 'reply' && text ? stopReply(text, item.source) : null; // each app its own shape (v1.9)
     }
     default: return null;
   }
