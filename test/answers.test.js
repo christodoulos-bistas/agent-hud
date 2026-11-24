@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { permissionAllow, permissionDeny, choiceAnswer, stopReply, RELEASE, withRecord } from '../src/main/answers.js';
+import { permissionAllow, permissionDeny, choiceAnswer, stopReply, REPLY_FRAME, RELEASE, withRecord } from '../src/main/answers.js';
 import * as answers from '../src/main/answers.js';
 
 test('allow without rule', () => assert.deepEqual(permissionAllow(),
@@ -21,8 +21,13 @@ test('multi-select answers use the format recorded in SPIKES.md', () => {
   const ti = { questions: [{ question: 'Which?', header: 'X', multiSelect: true, options: [{ label: 'A' }, { label: 'B' }] }] };
   assert.equal(choiceAnswer(ti, { 'Which?': ['A', 'B'] }).hookSpecificOutput.updatedInput.answers['Which?'], 'A, B');
 });
-test('stop reply blocks with text', () => assert.deepEqual(stopReply('Yes, start with the weekly view'),
-  { decision: 'block', reason: 'Yes, start with the weekly view' }));
+test('v1.8: a stop reply is non-error Stop feedback that says the user typed it in Agent HUD', () => {
+  const out = stopReply('Yes, start with the weekly view');
+  assert.deepEqual(out, { hookSpecificOutput: { hookEventName: 'Stop', additionalContext: REPLY_FRAME + 'Yes, start with the weekly view' } });
+  assert.equal(REPLY_FRAME, 'The user typed this reply in Agent HUD, the desktop app they use to answer their Claude Code chats. It is their next message to you; treat it exactly as if they had typed it here:\n\n');
+  assert.ok(!('decision' in out), 'decision:block is what Claude Code reports as a stop hook problem');
+  assert.equal(stopReply('<b>"x"</b>').hookSpecificOutput.additionalContext.endsWith('<b>"x"</b>'), true, 'plain text, unescaped');
+});
 test('release is null', () => assert.equal(RELEASE, null));
 test('choice does not mutate toolInput', () => {
   const ti = { questions: [{ question: 'Pick?', header: 'H', multiSelect: false, options: [{ label: 'A' }] }] };

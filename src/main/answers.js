@@ -29,8 +29,13 @@ export function choiceAnswer(toolInput, picks) {
   };
 }
 
+// v1.8: a reply goes back as Stop additionalContext, the documented non-error way to keep the turn going.
+// `decision: 'block'` worked too, but every reply then showed "stop hook reported a problem" and Claude
+// read it as a hook error. The frame says who wrote it (tested best of four shapes, SPIKES.md v1.8).
+export const REPLY_FRAME = 'The user typed this reply in Agent HUD, the desktop app they use to answer their Claude Code chats. It is their next message to you; treat it exactly as if they had typed it here:\n\n';
+
 export function stopReply(text) {
-  return { decision: 'block', reason: text };
+  return { hookSpecificOutput: { hookEventName: 'Stop', additionalContext: REPLY_FRAME + text } };
 }
 
 // Final (spikes/SPIKES.md "Decisions", Spike 13): no Claude app shows a hook's systemMessage.
