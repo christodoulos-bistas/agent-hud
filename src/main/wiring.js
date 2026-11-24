@@ -171,6 +171,23 @@ export function stackExpand(state, cardId, cards) {
   return { ...state, expandedId: String(card.id), selected: { id, rowY }, auto: true, before: state.auto ? state.before : state.selected };
 }
 
+// v1.8: after a reply sent from the open reply card, main follows that chat (`follow` = its session id):
+// its next reply card opens by itself, so a back-and-forth needs no click per turn. Only a reply card,
+// never over another open card; following ends when the card comes, or when the chat stops working
+// without one (the turn ended, another kind of card, the chat went). Run on every push, after stackUpdate.
+export function stackFollow(state, cards, follow, agents) {
+  if (follow == null) return { state, follow: null };
+  const id = String(follow);
+  const card = (Array.isArray(cards) ? cards : []).find((c) => c?.kind === 'reply' && String(c.sessionId) === id);
+  if (card) return state.expandedId == null ? { state: stackExpand(state, card.id, cards), follow: null } : { state, follow: null };
+  const agent = (Array.isArray(agents) ? agents : []).find((a) => String(a?.id) === id);
+  const busy = agent?.stage === 'working' || agent?.stage === 'thinking';
+  // The Stop reaches the store a moment before its reply card is queued, and a push can run in between
+  // (live check v1.8): "Your turn" keeps the follow while a reply card can still come (opted in, not capped).
+  const cardComing = agent?.stage === 'turn' && agent.replyOptIn === true && agent.replyCapped !== true;
+  return { state, follow: busy || cardComing ? id : null };
+}
+
 export function stackHide(state, cards) {
   const have = ids(cards);
   return { ...STACK_INIT, seen: have, hidden: have.length > 0 };

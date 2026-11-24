@@ -23,7 +23,7 @@ import { createSideLog } from './side-log.js';
 import { createSideQuestions } from './side-questions.js';
 import { createVscodeReader, VSCODE_STORAGE } from './vscode-threads.js';
 import { openCommandFor, resolveCodeCmd, canOpen, CODEX_ACTIVATE, chatLinkFor, createChatOpener, VSCODE_TITLES_PS } from './focus.js';
-import { encodeAnswer, placeBounds, anchorFrom, anchorPoint, snapBounds, isAnchor, panelBounds, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, userSelect, panelShows, createThrottle, createInteractiveCheck, loadConfig, saveConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks } from './wiring.js';
+import { encodeAnswer, placeBounds, anchorFrom, anchorPoint, snapBounds, isAnchor, panelBounds, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, stackFollow, userSelect, panelShows, createThrottle, createInteractiveCheck, loadConfig, saveConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks } from './wiring.js';
 
 const SRC = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const INDEX = path.join(SRC, 'renderer', 'index.html');
@@ -105,6 +105,8 @@ let quitting = null;
 // show, the bubble stack or an agent's details. Expanding a card selects its agent by itself (pick.auto)
 // and puts back what was open (pick.before) when it goes; a click or ✕ is the user's choice (userSelect).
 let pick = STACK_INIT;
+// v1.8: the chat whose next reply card opens by itself (a reply was just sent from its open card), or null.
+let follow = null;
 // The row the panel's arrow points at, as the HUD last reported it: { id, rowY } with rowY the row's
 // centre in px from the HUD's top. Used only while it names the snapshot's anchor.
 let anchorRow = null;
@@ -158,6 +160,7 @@ const pushNow = guarded('push', () => {
   // An expanded card that went folds (an auto selection goes back to what was open); a card the user
   // hasn't seen brings a hidden stack back.
   pick = stackUpdate(pick, snap.cards);
+  ({ state: pick, follow } = stackFollow(pick, snap.cards, follow, snap.agents));
   // A selection the user made closes when its agent left the list, or the HUD was hidden or collapsed.
   // One an expanded card made stays until the card goes (its agent can be missing from the list for a
   // poll or two; the panel shows no details meanwhile).
@@ -568,6 +571,7 @@ const placePanel = guarded('place panel', (snap) => {
 // HUD highlights the row, the panel moves and gets its details and stack (pushNow).
 function apply(next) {
   pick = next;
+  follow = null; // the user chose what the panel shows: stop following a chat
   placePanel();
   pushNow();
 }
@@ -636,6 +640,8 @@ function answerCard(id, response) {
   // An answer that doesn't fit its card is handed back to the session's own window.
   const encoded = encodeAnswer(item, response, { record: recordAllowed(sessionById(item.sessionId) ?? { source: item.source }) });
   if (encoded && item.kind === 'reply') store.replySent(item.sessionId); // Claude carries on: not "finished"
+  // Sent from the open card: its chat's next reply card opens by itself (stackFollow).
+  if (encoded && item.kind === 'reply' && String(pick.expandedId) === String(item.id)) follow = item.sessionId;
   if (encoded && item.kind === 'permission' && response.kind === 'deny') store.permissionDenied(item); // R8a
   queue.answer(id, encoded ?? RELEASE);
 }

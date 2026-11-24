@@ -18,3 +18,12 @@ test('v1.7: every push marks the chat whose details are open as seen, before the
   assert.ok(seen > 0, 'pushNow calls store.markSeen');
   assert.ok(seen < body.indexOf("webContents.send('snapshot'"), 'before the snapshot goes out');
 });
+
+test('v1.8: a reply sent from the open card follows its chat; pushes run stackFollow; user choices end it', () => {
+  const answer = src.slice(src.indexOf('function answerCard'), src.indexOf('\n}\n', src.indexOf('function answerCard')));
+  assert.match(answer, /follow\s*=/);
+  const push = src.slice(src.indexOf('const pushNow'), src.indexOf('const push = createThrottle'));
+  assert.ok(push.indexOf('stackFollow(') > push.indexOf('stackUpdate('), 'after the stack update');
+  const apply = src.slice(src.indexOf('function apply('), src.indexOf('\n}\n', src.indexOf('function apply(')));
+  assert.match(apply, /follow\s*=\s*null/);
+});

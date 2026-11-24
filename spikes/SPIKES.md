@@ -576,3 +576,55 @@ and the breathe.
 
 Still to try by hand: the installed build in the CLI, VS Code and the desktop app; reduced motion on (the
 flash shows static for 3 s, then the steady glow).
+
+## Live check - better replies (v1.8)
+
+RUN 2026-11-24. The four reply-format shapes and the cap ran headless against Claude Code 2.1.327 (haiku) in a
+scratch project with a local Stop hook. The end-to-end run used an isolated dev HUD (temp userData, port 47911,
+`--remote-debugging-port=9333`) and one stream-json Claude session in `C:\Consortis_projects\agent-hud-spike`,
+with replies typed into the panel over CDP.
+
+### Which Stop answer to send
+
+| Shape | `stop-hook-error` notice | Follows the reply | Who it says sent it |
+| --- | --- | --- | --- |
+| `decision: block`, raw (v1.0-v1.7) | yes | yes | "a Stop hook, not you" |
+| `additionalContext`, raw | no | yes | "a system reminder from the hook" |
+| **`additionalContext`, framed (v1.8)** | **no** | **yes** | "says you typed it in Agent HUD" |
+| `decision: block`, framed | yes | yes | same, still as an error |
+
+The model gets the reply as `<system-reminder>Stop hook additional context: …` (transcript attachment
+`hook_additional_context`). With the frame, Claude does what the reply says.
+
+### Facts the design rests on
+
+- While a reply card is held, the chat is paused. A message typed into the chat 82 s into a hold ran only after
+  the hold ended. No UserPromptSubmit arrives meanwhile.
+- Claude Code's continuation cap applies to `additionalContext` too. A hook answering every Stop got exactly 8
+  continuations. The 9th was ignored with `stop-hook-block-cap` ("A hook blocked the turn from ending 9
+  consecutive times—overriding and ending turn…").
+- A first end-to-end run lost the follow after reply 6. The Stop reaches the store before its reply card is
+  queued (hook-server: `onEvent`, then `route`), and a push in between ended the follow. Fixed: "Your turn"
+  keeps the follow while a card can still come (opted in, not capped).
+- Cards and bubbles ignore clicks for `ARM_MS` (500 ms) after they appear (I4/I7). Scripts must wait it out.
+
+### End to end (after the fix)
+
+| Check | Result |
+| --- | --- |
+| Card copy | `Chat paused 4:59` + `No reply` ✓ |
+| 8 replies in a row from the panel | Claude answered exactly `1`…`8` ✓ |
+| Next reply card opens by itself | 7 of 7 ✓ |
+| After the 8th reply | turn ended (not held); row: `8 replies in a row — reply in its window` ✓ |
+| Notices in the stream | none (no `stop-hook-error`, no `stop-hook-block-cap`) ✓ |
+
+### By hand (PENDING): typing in the chat while a reply card waits
+
+Use a throwaway chat in the spike folder, with "wait for my reply" ticked in the HUD. Let a turn end so a reply
+card waits, then type a message in the chat itself.
+
+| Host | Typed message: queued until the card ends / sent at once / lost | Esc cancels the wait? |
+| --- | --- | --- |
+| VS Code panel | | |
+| CLI | | |
+| Claude desktop | | |

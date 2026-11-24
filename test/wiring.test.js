@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { encodeAnswer, dockBounds, placeBounds, anchorFrom, anchorPoint, snapBounds, panelBounds, panelTarget, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, userSelect, stackVisible, panelShows, createThrottle, createInteractiveCheck, loadConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks } from '../src/main/wiring.js';
+import { encodeAnswer, dockBounds, placeBounds, anchorFrom, anchorPoint, snapBounds, panelBounds, panelTarget, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, userSelect, stackVisible, panelShows, createThrottle, createInteractiveCheck, loadConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks, stackFollow } from '../src/main/wiring.js';
 import { installHooks, uninstallHooks } from '../src/main/settings-hooks.js';
 import { installCodexHooksFile, removeCodexHooksFile, codexHookCommand } from '../src/main/codex-hooks.js';
 import { permissionAllow, permissionDeny, choiceAnswer, stopReply } from '../src/main/answers.js';
@@ -780,4 +780,28 @@ test('forgetHooks: not wanted and offer again, input untouched', () => {
   const c = { port: 1, offeredHooks: true, claudeHooksWanted: true };
   assert.deepEqual(forgetHooks(c), { port: 1, offeredHooks: false, claudeHooksWanted: false });
   assert.equal(c.claudeHooksWanted, true);
+});
+
+test('v1.8: stackFollow expands the followed chat\'s next reply card, and only that', () => {
+  const s0 = { ...STACK_INIT };
+  const reply = { id: 'r2', kind: 'reply', sessionId: 's1' };
+  const perm = { id: 'p1', kind: 'permission', sessionId: 's1' };
+  const working = [{ id: 's1', stage: 'working' }];
+  assert.deepEqual(stackFollow(s0, [], null, working), { state: s0, follow: null });
+  const kept = stackFollow(s0, [], 's1', working);
+  assert.equal(kept.follow, 's1', 'still working: keep following');
+  const got = stackFollow(s0, [reply], 's1', [{ id: 's1', stage: 'needs' }]);
+  assert.equal(got.state.expandedId, 'r2'); assert.equal(got.state.selected.id, 's1'); assert.equal(got.follow, null);
+  const other = stackFollow({ ...s0, expandedId: 'x9' }, [reply, { id: 'x9', kind: 'permission', sessionId: 's2' }], 's1', working);
+  assert.equal(other.state.expandedId, 'x9', 'never overrides what is open'); assert.equal(other.follow, null);
+  const notReply = stackFollow(s0, [perm], 's1', [{ id: 's1', stage: 'needs' }]);
+  assert.equal(notReply.state.expandedId, null); assert.equal(notReply.follow, null);
+  assert.equal(stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn' }]).follow, null, 'the turn ended without a card');
+  // The Stop reaches the store a moment before its reply card is queued (hook-server: onEvent, then route),
+  // and a push can run in between (SPIKES.md v1.8, reply 6): an opted-in chat under the cap keeps the follow.
+  const between = stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn', replyOptIn: true, replyCapped: false }]);
+  assert.equal(between.follow, 's1', 'its reply card is about to be queued');
+  assert.equal(stackFollow(between.state, [reply], between.follow, [{ id: 's1', stage: 'needs', replyOptIn: true }]).state.expandedId, 'r2');
+  assert.equal(stackFollow(s0, [], 's1', [{ id: 's1', stage: 'turn', replyOptIn: true, replyCapped: true }]).follow, null, 'capped: no card will come');
+  assert.equal(stackFollow(s0, [], 's1', []).follow, null, 'the chat went');
 });
