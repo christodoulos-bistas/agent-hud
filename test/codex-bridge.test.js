@@ -61,8 +61,10 @@ test('Review Focus 1: the server dropping the socket mid-request gives "" prompt
   } finally { await close(srv); }
 });
 
-test('timeoutFor: 590000 for PermissionRequest, 5000 for others', () => {
+test('v1.9: timeoutFor: 590000 for PermissionRequest and Stop, 5000 for others', () => {
   assert.equal(timeoutFor('PermissionRequest'), 590000);
+  assert.equal(timeoutFor('Stop'), 590000, 'a reply card can hold a Codex Stop');
+  assert.equal(timeoutFor('SubagentStop'), 5000);
   assert.equal(timeoutFor('PreToolUse'), 5000);
   assert.equal(timeoutFor(undefined), 5000);
 });

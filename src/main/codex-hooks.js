@@ -20,7 +20,8 @@ const isOurs = (h, command) => {
   const legacy = legacyCodexCommand(command);
   return h.command === command || (legacy !== null && h.command === legacy);
 };
-const ourHook = (ev, command) => ({ type: 'command', command, timeout: ev === 'PermissionRequest' ? 600 : 10 });
+// PermissionRequest and Stop (a reply card, v1.9) can wait for the user; the rest stay short.
+const ourHook = (ev, command) => ({ type: 'command', command, timeout: ev === 'PermissionRequest' || ev === 'Stop' ? 600 : 10 });
 
 function hooksOf(doc) {
   if (!('hooks' in doc)) return null;
@@ -54,6 +55,17 @@ export function hasLegacyCodexHooks(doc, command) {
   const legacy = legacyCodexCommand(command);
   if (legacy === null || !isObj(doc?.hooks)) return false;
   return Object.values(doc.hooks).some((groups) => Array.isArray(groups) && groups.some((g) => Array.isArray(g?.hooks) && g.hooks.some((h) => h?.command === legacy)));
+}
+
+// v1.9: an installed set of ours that this version would write differently (the legacy command, or an old
+// timeout such as Stop's 10 s): start-up rewrites it in place. A doc without any of ours is never stale.
+export function codexHooksStale(doc, command) {
+  if (!isObj(doc?.hooks)) return false;
+  if (hasLegacyCodexHooks(doc, command)) return true;
+  const present = Object.values(doc.hooks).some((groups) => Array.isArray(groups) &&
+    groups.some((g) => Array.isArray(g?.hooks) && g.hooks.some((h) => isOurs(h, command))));
+  if (!present) return false;
+  try { return installCodexHooks(doc, command).changed; } catch { return false; }
 }
 
 export function removeCodexHooks(doc, command) {

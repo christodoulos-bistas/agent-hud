@@ -12,7 +12,7 @@ import { createClassEngine } from './classes.js';
 import { createQueue } from './queue.js';
 import { isDeepStrictEqual } from 'node:util';
 import { installHooks, uninstallHooks, unmergeHooks } from './settings-hooks.js';
-import { codexHookCommand, installCodexHooksFile, removeCodexHooksFile, ourPositions, hasLegacyCodexHooks } from './codex-hooks.js';
+import { codexHookCommand, installCodexHooksFile, removeCodexHooksFile, ourPositions, codexHooksStale } from './codex-hooks.js';
 import { findCodexExe, trustCodexHooks } from './codex-trust.js';
 import { createHookServer } from './hook-server.js';
 import { readSessionFiles, listSessions } from './sessions.js';
@@ -1040,11 +1040,12 @@ async function startServer() {
   }
 }
 
-// Old installs hold the bare quoted command, which PowerShell prints instead of running: rewrite it in place.
+// Old installs hold the bare quoted command (PowerShell prints it instead of running it) or an old timeout
+// (v1.9: Stop 10 s -> 600 s for reply cards): rewrite ours in place, then re-trust or ask to approve.
 function upgradeCodexHooks() {
   if (CODEX.blocked) return false;
   const doc = readJson(CODEX_PATH);
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc) || !hasLegacyCodexHooks(doc, CODEX_COMMAND)) return false;
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc) || !codexHooksStale(doc, CODEX_COMMAND)) return false;
   const r = installCodexHooksFile(CODEX_PATH, CODEX_COMMAND);
   if (!r.ok) {
     log(`codex hook upgrade failed: ${r.error}`);

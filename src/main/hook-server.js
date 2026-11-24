@@ -79,6 +79,8 @@ export function createHookServer({ port = 0, secret, queue, isInteractive, reply
       // consulting isInteractive (the HUD may never have seen the session). No choice or reply cards.
       // ExitPlanMode is never held as a permission.
       if (event === 'PermissionRequest' && toolName !== 'ExitPlanMode') kind = 'permission';
+      // v1.9: "wait for my reply" for Codex too (Spike 15: Codex continues on a Stop decision:block).
+      else if (event === 'Stop' && !bgRunning && replyOptIn(sessionId)) kind = 'reply';
     } else
     // AskUserQuestion's PermissionRequest is never held: its PreToolUse already is the choice card (I4).
     // ExitPlanMode is never held, on either event: hosts ignore hook answers to it (Spike 12), so the

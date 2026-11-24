@@ -405,17 +405,26 @@ test('v2: a codex PermissionRequest is not held when the server cannot hold', as
   } finally { await h.srv.close(); }
 });
 
-test('v2: codex AskUserQuestion and codex Stop with reply opt-in are not held', async () => {
-  const h = await setup({ replyOptIn: () => true });
+test('v1.9: codex Stop is held as a reply only when opted in; codex AskUserQuestion never', async () => {
+  let opt = false;
+  const h = await setup({ replyOptIn: () => opt, isInteractive: () => false });
   try {
-    for (const body of [
-      ev('PreToolUse', { tool_name: 'AskUserQuestion', tool_input: { questions: [] } }),
-      ev('Stop'),
-    ]) {
+    const quick = async (body, label) => {
       const r = await h.post(body, { headers: CODEX });
-      assert.equal(r.status, 200); assert.equal(await r.text(), '');
-    }
-    assert.equal(h.maxHeld(), 0, 'never queued');
+      assert.equal(r.status, 200); assert.equal(await r.text(), '', label);
+    };
+    await quick(ev('Stop'), 'not opted in: answered at once');
+    opt = true;
+    await quick(ev('PreToolUse', { tool_name: 'AskUserQuestion', tool_input: { questions: [] } }), 'codex choices are never held');
+    await quick(ev('Stop', { background_tasks: [{ id: 'x', status: 'running' }] }), 'a background task is still running');
+    assert.equal(h.maxHeld(), 0, 'nothing queued yet');
+    const body = ev('Stop', { last_assistant_message: 'Done.' });
+    const p = h.post(body, { headers: CODEX });
+    await waitFor(() => h.queue.list().length === 1);
+    const item = h.queue.list()[0];
+    assert.equal(item.kind, 'reply'); assert.equal(item.source, 'codex');
+    h.queue.answer(item.id, RELEASE);
+    assert.equal((await p).status, 200);
   } finally { await h.srv.close(); }
 });
 

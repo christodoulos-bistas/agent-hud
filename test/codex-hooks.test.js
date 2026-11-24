@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import {
   CODEX_EVENTS, codexHookCommand, installCodexHooks, removeCodexHooks, ourPositions, approvalMissing, approvalState,
-  installCodexHooksFile, removeCodexHooksFile, legacyCodexCommand, hasLegacyCodexHooks,
+  installCodexHooksFile, removeCodexHooksFile, legacyCodexCommand, hasLegacyCodexHooks, codexHooksStale,
 } from '../src/main/codex-hooks.js';
 
 const OURS = '"C:\\x\\resources\\codex-hook.cmd"';
@@ -44,7 +44,7 @@ test('install appends ours last in every event and leaves foreign groups identic
     assert.deepEqual(groups.slice(0, foreign.length), foreign, ev);
     assert.equal(groups.length, foreign.length + 1, ev);
     const last = groups[groups.length - 1];
-    assert.deepEqual(last, { matcher: '', hooks: [{ type: 'command', command: OURS, timeout: ev === 'PermissionRequest' ? 600 : 10 }] }, ev);
+    assert.deepEqual(last, { matcher: '', hooks: [{ type: 'command', command: OURS, timeout: ev === 'PermissionRequest' || ev === 'Stop' ? 600 : 10 }] }, ev);
   }
 });
 
@@ -98,7 +98,7 @@ test('install into a group shared with foreign hooks updates only our hook entry
   doc.hooks.Stop[1].hooks.push({ type: 'command', command: OURS, timeout: 99 });
   const r = installCodexHooks(doc, OURS);
   assert.deepEqual(r.doc.hooks.Stop[1].hooks[0], doc.hooks.Stop[1].hooks[0]);
-  assert.equal(r.doc.hooks.Stop[1].hooks[1].timeout, 10);
+  assert.equal(r.doc.hooks.Stop[1].hooks[1].timeout, 600, 'v1.9: Stop waits for a reply card');
   assert.equal(r.doc.hooks.Stop.length, 2);
 });
 
@@ -339,4 +339,18 @@ test('approvalState: our group moving into a slot approved for another hook is m
   const m2 = approvalState(cfg2, HP, mpos, m1.memory);
   assert.deepEqual(m2.missing, []);
   assert.deepEqual(approvalState(cfg2, HP, mpos, m2.memory).missing, []);
+});
+
+test('v1.9: codexHooksStale: an old Stop timeout or the legacy command is stale; current, foreign-only or empty is not', () => {
+  const cur = installCodexHooks(foreignDoc(), OURS).doc;
+  assert.equal(codexHooksStale(cur, OURS), false);
+  const old = clone(cur);
+  for (const g of old.hooks.Stop) for (const h of g.hooks) if (h.command === OURS) h.timeout = 10;
+  assert.equal(codexHooksStale(old, OURS), true);
+  const fixed = installCodexHooks(old, OURS);
+  assert.deepEqual(fixed.doc.hooks.Stop.map((g) => g.hooks.map((h) => h.command)), cur.hooks.Stop.map((g) => g.hooks.map((h) => h.command)), 'positions kept');
+  assert.equal(codexHooksStale(fixed.doc, OURS), false);
+  assert.equal(codexHooksStale(foreignDoc(), OURS), false, 'not installed: nothing to upgrade');
+  assert.equal(codexHooksStale({}, OURS), false);
+  assert.equal(codexHooksStale(legacyDoc(), NEW), true);
 });

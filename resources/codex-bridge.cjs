@@ -14,9 +14,10 @@ function readConfig(file) {
   } catch { return null; }
 }
 
-// Permission prompts wait for a human; every other event must stay snappy.
+// Permission prompts and a Stop held for "wait for my reply" (v1.9) wait for a human; every other event
+// must stay snappy. A Stop the HUD isn't holding is answered at once, so the long cap costs nothing.
 function timeoutFor(eventName) {
-  return eventName === 'PermissionRequest' ? 590000 : 5000;
+  return eventName === 'PermissionRequest' || eventName === 'Stop' ? 590000 : 5000;
 }
 
 function forward(stdinText, { port, secret, timeoutMs, connectMs = 2000 }) {
