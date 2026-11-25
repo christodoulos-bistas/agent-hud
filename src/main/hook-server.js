@@ -7,6 +7,8 @@ import { RELEASE } from './answers.js';
 const HOOK_PATH = '/agent-hud/hook';
 const MAX_BODY = 1024 * 1024;
 const HARD_CAP = 16 * 1024 * 1024;
+// A question card needs at least one question to answer.
+const hasQuestions = (input) => Array.isArray(input?.questions) && input.questions.length > 0;
 
 // shouldHold(): false while nobody can answer (HUD hidden, renderer gone); blocking events then pass
 // straight through with an empty 200.
@@ -76,9 +78,11 @@ export function createHookServer({ port = 0, secret, queue, isInteractive, reply
     let kind = null;
     if (source === 'codex') {
       // Codex exec never sends PermissionRequest, so any one that arrives is answerable: hold it without
-      // consulting isInteractive (the HUD may never have seen the session). No choice or reply cards.
-      // ExitPlanMode is never held as a permission.
+      // consulting isInteractive (the HUD may never have seen the session). ExitPlanMode is never held as a
+      // permission. A Codex question (request_user_input) is held as a choice card when it has questions to
+      // answer (Spike 16: its PreToolUse carries them, and a deny's reason answers it, exec runs included).
       if (event === 'PermissionRequest' && toolName !== 'ExitPlanMode') kind = 'permission';
+      else if (event === 'PreToolUse' && toolName === 'request_user_input' && hasQuestions(body.tool_input)) kind = 'choice';
       // v1.9: "wait for my reply" for Codex too (Spike 15: Codex continues on a Stop decision:block).
       else if (event === 'Stop' && !bgRunning && replyOptIn(sessionId)) kind = 'reply';
     } else

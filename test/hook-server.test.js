@@ -428,6 +428,30 @@ test('v1.9: codex Stop is held as a reply only when opted in; codex AskUserQuest
   } finally { await h.srv.close(); }
 });
 
+test('codex questions: a request_user_input PreToolUse is held as a choice; other Codex PreToolUse never are', async () => {
+  const h = await setup({ isInteractive: () => false });
+  try {
+    const quick = async (body, label) => {
+      const r = await h.post(body, { headers: CODEX });
+      assert.equal(r.status, 200); assert.equal(await r.text(), '', label);
+    };
+    const Q = { questions: [{ id: 'color', header: 'Color', question: 'Which colour?', options: [{ label: 'Red', description: '' }, { label: 'Blue', description: '' }] }] };
+    await quick(ev('PreToolUse', { tool_name: 'Bash', tool_input: { command: 'ls' } }), 'Bash is answered at once');
+    await quick(ev('PreToolUse', { tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch' } }), 'apply_patch is answered at once');
+    await quick(ev('PreToolUse', { tool_name: 'request_user_input_async', tool_input: Q }), 'the async tool is a non-goal');
+    await quick(ev('PreToolUse', { tool_name: 'request_user_input', tool_input: {} }), 'no questions: nothing to answer');
+    await quick(ev('PreToolUse', { tool_name: 'request_user_input', tool_input: { questions: [] } }), 'empty questions: nothing to answer');
+    assert.equal(h.maxHeld(), 0, 'nothing queued yet');
+    const p = h.post(ev('PreToolUse', { tool_name: 'request_user_input', tool_input: Q }), { headers: CODEX });
+    await waitFor(() => h.queue.list().length === 1);
+    const item = h.queue.list()[0];
+    assert.equal(item.kind, 'choice'); assert.equal(item.source, 'codex');
+    h.queue.answer(item.id, RELEASE);
+    const r = await p;
+    assert.equal(r.status, 200); assert.equal(await r.text(), '', 'released: handed back to Codex');
+  } finally { await h.srv.close(); }
+});
+
 test('v2: onEvent receives source codex / claude by header', async () => {
   const h = await setup();
   try {
