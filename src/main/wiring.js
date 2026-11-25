@@ -35,7 +35,7 @@ function encodeDecision(item, response) {
     case 'choice': {
       const picks = response.picks;
       if (response.kind !== 'choice' || !picks || typeof picks !== 'object' || Array.isArray(picks)) return null;
-      return choiceAnswer(p.tool_input || {}, picks);
+      return choiceAnswer(p.tool_input || {}, picks, item.source); // each app its own shape (Spike 16)
     }
     case 'reply': {
       const text = typeof response.text === 'string' ? response.text.trim() : '';

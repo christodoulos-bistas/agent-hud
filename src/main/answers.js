@@ -12,13 +12,22 @@ export function permissionDeny(message = 'Denied from Agent HUD') {
   return { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'deny', message } } };
 }
 
+// A Codex question is answered by a deny whose reason carries the answer: Codex ignores
+// updatedInput.answers (Spike 16). The frame says who answered, like REPLY_FRAME.
+export const ANSWER_FRAME = 'The user answered your question in Agent HUD, the desktop app they use to answer their chats:\n\n';
+
 // Multi-select answers are sent as a ", "-joined string (default format).
-export function choiceAnswer(toolInput, picks) {
+export function choiceAnswer(toolInput, picks, source = 'claude') {
   const answers = {};
+  const lines = [];
   for (const q of toolInput.questions ?? []) {
     if (!(q.question in picks)) continue;
     const pick = picks[q.question];
     answers[q.question] = Array.isArray(pick) ? pick.join(', ') : pick;
+    lines.push(`${q.header || q.question}: ${answers[q.question]}`);
+  }
+  if (source === 'codex') {
+    return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: ANSWER_FRAME + lines.join('\n') } };
   }
   return {
     hookSpecificOutput: {

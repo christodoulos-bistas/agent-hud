@@ -31,6 +31,7 @@ test('I6: allow with always forwards only addRules suggestions; none -> plain al
 test('encodeAnswer: deny, choice and reply map to their encoders', () => {
   assert.deepEqual(encodeAnswer(perm, { kind: 'deny' }), permissionDeny());
   assert.deepEqual(encodeAnswer(choice, { kind: 'choice', picks: { 'Which?': 'B' } }), choiceAnswer(TI, { 'Which?': 'B' }));
+  assert.deepEqual(encodeAnswer({ ...choice, source: 'codex' }, { kind: 'choice', picks: { 'Which?': 'B' } }), choiceAnswer(TI, { 'Which?': 'B' }, 'codex'), 'codex questions: a Codex choice gets the Codex shape');
   assert.deepEqual(encodeAnswer(reply, { kind: 'reply', text: 'carry on' }), stopReply('carry on'));
 });
 test('encodeAnswer: answers that do not fit the item kind, or are malformed, are refused (null)', () => {

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { permissionAllow, permissionDeny, choiceAnswer, stopReply, REPLY_FRAME, RELEASE, withRecord } from '../src/main/answers.js';
+import { permissionAllow, permissionDeny, choiceAnswer, stopReply, REPLY_FRAME, ANSWER_FRAME, RELEASE, withRecord } from '../src/main/answers.js';
 import * as answers from '../src/main/answers.js';
 
 test('allow without rule', () => assert.deepEqual(permissionAllow(),
@@ -20,6 +20,17 @@ test('multi-select answers use the format recorded in SPIKES.md', () => {
   // Default ', '-joined string; switch to array if spike 2 showed only arrays work.
   const ti = { questions: [{ question: 'Which?', header: 'X', multiSelect: true, options: [{ label: 'A' }, { label: 'B' }] }] };
   assert.equal(choiceAnswer(ti, { 'Which?': ['A', 'B'] }).hookSpecificOutput.updatedInput.answers['Which?'], 'A, B');
+});
+test('codex questions: a Codex choice is a deny whose reason carries every answer, header first', () => {
+  const ti = { questions: [
+    { id: 'color', header: 'Color', question: 'Which colour?', options: [{ label: 'Red' }, { label: 'Blue' }] },
+    { id: 'size', question: 'Which size?', options: [{ label: 'S' }, { label: 'L' }] },
+  ] };
+  assert.deepEqual(choiceAnswer(ti, { 'Which colour?': 'Blue', 'Which size?': 'a medium, please' }, 'codex'), {
+    hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny',
+      permissionDecisionReason: ANSWER_FRAME + 'Color: Blue\nWhich size?: a medium, please' } });
+  assert.deepEqual(choiceAnswer(ti, { 'Which colour?': 'Blue' }), choiceAnswer(ti, { 'Which colour?': 'Blue' }, 'claude'), 'Claude unchanged');
+  assert.equal(ANSWER_FRAME, 'The user answered your question in Agent HUD, the desktop app they use to answer their chats:\n\n');
 });
 test('v1.8: a stop reply is non-error Stop feedback that says the user typed it in Agent HUD', () => {
   const out = stopReply('Yes, start with the weekly view');
