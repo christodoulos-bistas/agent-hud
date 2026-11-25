@@ -44,7 +44,7 @@ test('install appends ours last in every event and leaves foreign groups identic
     assert.deepEqual(groups.slice(0, foreign.length), foreign, ev);
     assert.equal(groups.length, foreign.length + 1, ev);
     const last = groups[groups.length - 1];
-    assert.deepEqual(last, { matcher: '', hooks: [{ type: 'command', command: OURS, timeout: ev === 'PermissionRequest' || ev === 'Stop' ? 600 : 10 }] }, ev);
+    assert.deepEqual(last, { matcher: '', hooks: [{ type: 'command', command: OURS, timeout: ['PermissionRequest', 'Stop', 'PreToolUse'].includes(ev) ? 600 : 10 }] }, ev);
   }
 });
 
@@ -353,6 +353,16 @@ test('v1.9: codexHooksStale: an old Stop timeout or the legacy command is stale;
   assert.equal(codexHooksStale(foreignDoc(), OURS), false, 'not installed: nothing to upgrade');
   assert.equal(codexHooksStale({}, OURS), false);
   assert.equal(codexHooksStale(legacyDoc(), NEW), true);
+});
+
+test('codex questions: an installed PreToolUse with the old 10 s is stale, and the rewrite keeps positions', () => {
+  const cur = installCodexHooks(foreignDoc(), OURS).doc;
+  const old = clone(cur);
+  for (const g of old.hooks.PreToolUse) for (const h of g.hooks) if (h.command === OURS) h.timeout = 10;
+  assert.equal(codexHooksStale(old, OURS), true);
+  const fixed = installCodexHooks(old, OURS);
+  assert.deepEqual(fixed.doc.hooks.PreToolUse.map((g) => g.hooks.map((h) => h.command)), cur.hooks.PreToolUse.map((g) => g.hooks.map((h) => h.command)), 'positions kept');
+  assert.equal(codexHooksStale(fixed.doc, OURS), false);
 });
 
 test('v1.9 final review: an in-place rewrite needs Codex trust again (Codex re-hashes a hook whose timeout changed)', () => {

@@ -20,8 +20,10 @@ const isOurs = (h, command) => {
   const legacy = legacyCodexCommand(command);
   return h.command === command || (legacy !== null && h.command === legacy);
 };
-// PermissionRequest and Stop (a reply card, v1.9) can wait for the user; the rest stay short.
-const ourHook = (ev, command) => ({ type: 'command', command, timeout: ev === 'PermissionRequest' || ev === 'Stop' ? 600 : 10 });
+// PermissionRequest, Stop (a reply card, v1.9) and PreToolUse (a question card, Spike 16) can wait for the
+// user; the rest stay short. Every other PreToolUse is still answered within the bridge's 5 s.
+const LONG = new Set(['PermissionRequest', 'Stop', 'PreToolUse']);
+const ourHook = (ev, command) => ({ type: 'command', command, timeout: LONG.has(ev) ? 600 : 10 });
 
 function hooksOf(doc) {
   if (!('hooks' in doc)) return null;
