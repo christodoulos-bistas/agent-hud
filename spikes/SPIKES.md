@@ -674,3 +674,22 @@ RUN 2026-11-24. Setup:
 | Codex app | | |
 
 - After installing this version: did Codex ask you to trust the HUD's Stop hook again, or did auto-trust handle it?
+
+## Spike 16 - Codex questions (request_user_input) reach PreToolUse (2026-11-25, Codex 0.167.0-alpha.4.1)
+
+`codex exec --json` in a scratch folder, `--dangerously-bypass-hook-trust`, `--enable default_mode_request_user_input`
+(the tool is otherwise offered in Plan mode only), PreToolUse/PermissionRequest/PostToolUse/Stop as `-c hooks.*` overrides
+through `bridge.cmd` to `ask-receiver.mjs` (nothing written to `~/.codex`). Scripts: `spikes/codex/ask.mjs`, `ask-receiver.mjs`.
+
+| PreToolUse answer | What Codex did | Final line |
+| --- | --- | --- |
+| none | ran the tool; exec refused it ("request_user_input is not supported in exec mode"); PostToolUse `tool_response` `{"answers":{}}` | `ANSWER=NONE` |
+| `permissionDecision: deny` + reason "The user answered from Agent HUD: Blue" | blocked the call; the model read the reason as the answer | `ANSWER=Blue` |
+| `permissionDecision: allow` + `updatedInput.answers` (Claude's AskUserQuestion shape) | ignored the answers, ran the tool, exec refused it | `ANSWER=NONE` |
+
+- PreToolUse fires for `request_user_input` with `tool_name: "request_user_input"`, a `tool_use_id`, and `tool_input.questions[]`:
+  `{ id, header, question, options: [{ label, description }] }` (1-3 questions; no `multiSelect`).
+- So the HUD can see a Codex question, and answer it only as a deny whose reason carries the answer. The chat shows a
+  blocked tool call, not an answered question.
+- Not tested: the interactive app/TUI (expected the same: the hook runs before the tool), `request_user_input_async`,
+  and how long Codex waits on a held PreToolUse (the HUD gives Codex PreToolUse 10 s today; the bridge waits 5 s).
