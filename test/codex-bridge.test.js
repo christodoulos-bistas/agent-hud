@@ -69,6 +69,15 @@ test('v1.9: timeoutFor: 590000 for PermissionRequest and Stop, 5000 for others',
   assert.equal(timeoutFor(undefined), 5000);
 });
 
+test('codex questions: timeoutFor waits 590000 for a PreToolUse on request_user_input only', () => {
+  assert.equal(timeoutFor('PreToolUse', 'request_user_input'), 590000);
+  assert.equal(timeoutFor('PreToolUse', 'Bash'), 5000);
+  assert.equal(timeoutFor('PreToolUse', 'request_user_input_async'), 5000);
+  assert.equal(timeoutFor('PreToolUse'), 5000);
+  assert.equal(timeoutFor('PostToolUse', 'request_user_input'), 5000);
+  assert.equal(timeoutFor('Stop'), 590000);
+});
+
 test('readConfig: valid → {port, secret}; missing file, bad JSON, missing secret → null', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-bridge-'));
   try {

@@ -16,8 +16,10 @@ function readConfig(file) {
 
 // Permission prompts and a Stop held for "wait for my reply" (v1.9) wait for a human; every other event
 // must stay snappy. A Stop the HUD isn't holding is answered at once, so the long cap costs nothing.
-function timeoutFor(eventName) {
-  return eventName === 'PermissionRequest' || eventName === 'Stop' ? 590000 : 5000;
+// A Codex question (request_user_input, Spike 16) waits for its choice card too; every other tool keeps 5 s.
+function timeoutFor(eventName, toolName) {
+  if (eventName === 'PermissionRequest' || eventName === 'Stop') return 590000;
+  return eventName === 'PreToolUse' && toolName === 'request_user_input' ? 590000 : 5000;
 }
 
 function forward(stdinText, { port, secret, timeoutMs, connectMs = 2000 }) {
@@ -81,8 +83,9 @@ async function main() {
     const cfg = readConfig(path.join(process.env.APPDATA || '', 'agent-hud', 'config.json'));
     if (cfg) {
       let eventName;
-      try { eventName = JSON.parse(input).hook_event_name; } catch { /* unparsable: default timeout */ }
-      out = await forward(input, { ...cfg, timeoutMs: timeoutFor(eventName) });
+      let toolName;
+      try { ({ hook_event_name: eventName, tool_name: toolName } = JSON.parse(input)); } catch { /* unparsable: default timeout */ }
+      out = await forward(input, { ...cfg, timeoutMs: timeoutFor(eventName, toolName) });
     }
   } catch { out = ''; }
   if (out) process.stdout.write(out, () => process.exit(0));
