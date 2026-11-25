@@ -114,6 +114,11 @@ test('M2: "long" names the flagged step: stuck carries its label and startedAt',
   assert.deepEqual(r, { reason: 'long', detail: 'npm run build has been running for 6 min', label: 'npm run build', startedAt: now - 400000 });
 });
 
+test('codex questions: request_user_input waits on the user: never "long" (final review M2)', () => {
+  const now = 1000000;
+  const open = [step({ tool: 'request_user_input', label: 'request_user_input', startedAt: 0, endedAt: null, ok: null })];
+  assert.equal(stuckOf({ stage: 'working', view: V({ open, lastEventAt: now }), status: 'busy', now }), null);
+});
 test('M7: AskUserQuestion and ExitPlanMode wait on the user: never "long"', () => {
   const now = 1000000;
   for (const tool of ['AskUserQuestion', 'ExitPlanMode']) {

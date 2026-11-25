@@ -127,6 +127,17 @@ export function createStepLog({ cap = 20, supersedeMs = 10000 } = {}) {
     return true;
   }
 
+  // A Codex question answered from the HUD goes back as a deny, so no Post may close its step: close it as done.
+  function closeAnswered(sessionId, toolName, at) {
+    const s = sessions.get(sessionId);
+    const idx = s ? s.open.findIndex((x) => x.tool === toolName) : -1;
+    if (idx < 0) return false;
+    const [st] = s.open.splice(idx, 1);
+    st.endedAt = at; st.ok = true;
+    keep(s, st);
+    return true;
+  }
+
   function push(ev) {
     const s = get(ev.sessionId);
     const raw = ev.raw || {};
@@ -230,5 +241,5 @@ export function createStepLog({ cap = 20, supersedeMs = 10000 } = {}) {
     };
   }
 
-  return { push, closeDenied, forget: (id) => { sessions.delete(id); }, view };
+  return { push, closeDenied, closeAnswered, forget: (id) => { sessions.delete(id); }, view };
 }

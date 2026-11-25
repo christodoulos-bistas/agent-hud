@@ -126,6 +126,13 @@ export function createStore({ engine, queue, now = Date.now, stepLog, plans = cr
     steps.closeDenied(item.sessionId, p.tool_name ?? null, now());
   }
 
+  // A Codex question answered from the HUD (a deny that carries the answer) gets no Post: close its step as done.
+  function questionAnswered(item) {
+    const p = item?.payload || {};
+    if ((p.agent_id ?? null) !== null) return;
+    steps.closeAnswered?.(item.sessionId, p.tool_name ?? null, now());
+  }
+
   const displayOf = (id) => {
     const sess = sessions.find((x) => x.sessionId === id);
     if (sess) return displayName(sess);
@@ -259,5 +266,5 @@ export function createStore({ engine, queue, now = Date.now, stepLog, plans = cr
     return true;
   }
 
-  return { onEvent, setSessions, setReplyOptIn, wantsReply, replySent, permissionDenied, hide, markSeen, snapshot, cardById, detail, stageKey, dismissNotice, transcriptOf };
+  return { onEvent, setSessions, setReplyOptIn, wantsReply, replySent, permissionDenied, questionAnswered, hide, markSeen, snapshot, cardById, detail, stageKey, dismissNotice, transcriptOf };
 }

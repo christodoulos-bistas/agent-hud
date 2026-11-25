@@ -369,6 +369,16 @@ test('I2: a stale open step on an idle session is not current: detail.current an
   assert.equal(store.snapshot().agents[0].currentStepStartedAt, 1000);
 });
 
+test('codex questions: questionAnswered closes the answered question\'s step as done (final review M2)', () => {
+  const { store, set } = setup(1000);
+  store.setSessions([S('s1', { status: 'busy' })]);
+  store.onEvent(ev('s1', 'PreToolUse', 1000, { toolName: 'request_user_input', toolInput: { questions: [{ question: 'Which?' }] }, raw: { tool_use_id: 'q1' } }));
+  set(2000);
+  store.questionAnswered({ id: 'c', sessionId: 's1', kind: 'choice', source: 'codex', payload: { tool_name: 'request_user_input' } });
+  const d = store.detail('s1');
+  assert.equal(d.current, null);
+  assert.equal(d.steps[0].ok, true);
+});
 test('I3a: permissionDenied closes the denied main-thread step; a helper\'s denied permission leaves main-thread steps open', () => {
   const { store, set } = setup(1000);
   store.setSessions([S('s1', { status: 'busy' })]);

@@ -45,3 +45,8 @@ test('v1.9 final review: the Codex hook upgrade marks rewritten events untrusted
   const answer = src.slice(src.indexOf('function answerCard'), src.indexOf('\n}\n', src.indexOf('function answerCard')));
   assert.match(answer, /codexSessions\.replied\(/, 'a Codex reply marks the chat busy');
 });
+
+test('codex questions final review M2: answering a Codex question closes its step as done', () => {
+  const answer = src.slice(src.indexOf('function answerCard'), src.indexOf('\n}\n', src.indexOf('function answerCard')));
+  assert.match(answer, /item\.kind === 'choice' && item\.source === 'codex'\) store\.questionAnswered\(item\)/);
+});

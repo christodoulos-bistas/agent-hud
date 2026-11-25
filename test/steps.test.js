@@ -157,6 +157,19 @@ test('stepLabel for each tool', () => {
   assert.equal(stepLabel('Mcp__x', {}), 'Mcp__x');
 });
 
+test('codex questions: closeAnswered closes the oldest open step of that tool as done, with no error (final review M2)', () => {
+  const l = createStepLog();
+  l.push(ev('PreToolUse', 1, { tool: 'request_user_input', input: { questions: [] }, raw: { tool_use_id: 'q1' } }));
+  l.push(ev('PreToolUse', 2, { tool: 'Read', input: { file_path: 'a.js' }, raw: { tool_use_id: 'r1' } }));
+  assert.equal(l.closeAnswered('s1', 'request_user_input', 9), true);
+  const v = l.view('s1');
+  assert.deepEqual(v.open.map((s) => s.id), ['r1']);
+  assert.equal(v.steps[0].id, 'q1');
+  assert.equal(v.steps[0].ok, true);
+  assert.equal(v.steps[0].error ?? null, null);
+  assert.equal(v.steps[0].endedAt, 9);
+  assert.equal(l.closeAnswered('s1', 'request_user_input', 10), false, 'nothing left open: nothing changes');
+});
 test('I3a: closeDenied closes the oldest open main-thread step of that tool as failed "Denied"; its late Post closes nothing else', () => {
   const l = createStepLog();
   l.push(ev('PreToolUse', 1, { tool: 'Bash', input: { command: 'rm -rf build' }, raw: { tool_use_id: 'b1' } }));

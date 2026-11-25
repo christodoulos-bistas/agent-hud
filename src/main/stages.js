@@ -25,7 +25,7 @@ export function stageOf({ mood, view, status }) {
 
 const isDelegating = (s) => s.tool === 'Agent' || s.tool === 'Task';
 // Tools that wait on the user, not on work: never "long".
-const USER_WAITS = new Set(['AskUserQuestion', 'ExitPlanMode']);
+const USER_WAITS = new Set(['AskUserQuestion', 'ExitPlanMode', 'request_user_input']); // the last: a Codex question
 
 export function stuckOf({ stage, view, status, now }, { repeatN = 3, longMs = 300000, silentMs = 180000 } = {}) {
   if (stage !== 'thinking' && stage !== 'working') return null;

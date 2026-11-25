@@ -645,6 +645,7 @@ function answerCard(id, response) {
   // Sent from the open card: its chat's next reply card opens by itself (stackFollow).
   if (encoded && item.kind === 'reply' && String(pick.expandedId) === String(item.id)) follow = item.sessionId;
   if (encoded && item.kind === 'permission' && response.kind === 'deny') store.permissionDenied(item); // R8a
+  if (encoded && item.kind === 'choice' && item.source === 'codex') store.questionAnswered(item); // its step closes as done
   queue.answer(id, encoded ?? RELEASE);
 }
 const releaseCard = (id) => queue.answer(id, RELEASE);
