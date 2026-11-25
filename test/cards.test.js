@@ -29,6 +29,15 @@ test('hud.js re-exports the card functions from cards.js (same functions)', () =
   assert.equal(typeof cards.mountCards, 'function');
 });
 
+test('codex questions: a Codex question renders as single choice and its picks key by question text', () => {
+  const questions = [{ id: 'color', header: 'Color', question: 'Which colour?', options: [{ label: 'Red', description: 'Choose red.' }, { label: 'Blue', description: '' }] }];
+  const html = cards.renderCard({ id: 'q1', kind: 'choice', source: 'codex', display: 'a', payload: { session_id: 's', tool_input: { questions } } });
+  assert.equal(html.split('role="radio"').length - 1, 2);
+  assert.ok(!html.includes('role="checkbox"'));
+  assert.ok(html.includes('Something else…'));
+  assert.deepEqual(cards.picksFrom(questions, { 0: { opts: [1] } }), { 'Which colour?': 'Blue' });
+});
+
 test('renderCard escapes HTML in command and question text (Review Focus 5)', () => {
   const perm = cards.renderCard({ id: 'c1', kind: 'permission', display: XSS, payload: { session_id: 's1', tool_name: 'Bash', tool_input: { command: XSS } } });
   const choice = cards.renderCard({ id: 'c2', kind: 'choice', display: 'a', payload: { session_id: 's2', tool_input: { questions: [{ question: XSS, header: XSS, options: [{ label: XSS, description: XSS }] }] } } });

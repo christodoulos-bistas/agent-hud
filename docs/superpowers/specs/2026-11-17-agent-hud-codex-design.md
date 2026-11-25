@@ -60,6 +60,7 @@ so one glance covers all running work. The user's words on the look: "same class
 
 - Answering Codex's questions to the user (`request_user_input`): no hook or outside path exists. A Codex
   chat that waits on a question keeps looking busy; nothing in the HUD claims otherwise.
+  Superseded 2026-11-25 (Spike 16): Codex questions reach PreToolUse; see 2026-11-25-agent-hud-codex-questions-design.md.
 - "Always allow" on Codex cards (Codex fails closed on `updatedPermissions`). Codex permission payloads
   carry no `permission_suggestions`, so the existing card already hides the box — no special case.
 - "Wait for my reply" for Codex (Stop-hook continuation is unconfirmed for Codex): the box is hidden on
