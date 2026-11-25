@@ -706,9 +706,7 @@ with a tap logging each event, its time and the bridge's answer. The panel was d
 | --- | --- |
 | The question arrives as a choice card on the Codex row (collapsed bubble "? Color · 2 options", opens on click) | ✓ |
 | The card: header chip, question, both options with descriptions, "Something else…", Answer, the 60 s timer | ✓ |
-| Answer **Blue** from the panel | the bridge returned the deny with "…answer their chats:
-
-Color: Blue" after 34 s; Codex answered `ANSWER=Blue` ✓ |
+| Answer **Blue** from the panel | the bridge returned the deny with "…answer their chats:\n\nColor: Blue" after 34 s; Codex answered `ANSWER=Blue` ✓ |
 | Leave it: the 60 s hold runs out | the bridge returned empty after 60 s; Codex ran the tool, exec refused it, `ANSWER=NONE` ✓ |
 | SessionStart, UserPromptSubmit, Stop | answered in 55-66 ms each (the long wait is for the question only) ✓ |
 
