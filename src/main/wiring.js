@@ -231,6 +231,14 @@ export function panelShows(state, snapshot, { collapsed, visible, tuckOpen } = {
   return { stack: stackVisible(state, cards), detailId };
 }
 
+// A chat the user opened closes when it left the list or the HUD was hidden. Collapsing only hides its
+// details (panelTarget shows none then, unless its card is open): expanding again brings them back.
+// One an expanded card made (auto) stays until the card goes.
+export function selectionGone(state, snapshot, hud = {}) {
+  if (!state?.selected || state.auto) return false;
+  return panelShows(state, snapshot, { ...hud, collapsed: false }).detailId == null;
+}
+
 // The panel's ✕ names the agent it was showing; it closes the panel only if that agent is still the
 // selected one. A question can switch the panel to its own agent while the pointer is down on ✕, and
 // that close must not dismiss the new question (M2).

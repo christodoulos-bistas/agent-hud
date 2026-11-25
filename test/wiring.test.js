@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { encodeAnswer, dockBounds, placeBounds, anchorFrom, anchorPoint, snapBounds, panelBounds, panelTarget, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, userSelect, stackVisible, panelShows, createThrottle, createInteractiveCheck, loadConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks, stackFollow } from '../src/main/wiring.js';
+import { encodeAnswer, dockBounds, placeBounds, anchorFrom, anchorPoint, snapBounds, panelBounds, panelTarget, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, userSelect, stackVisible, panelShows, createThrottle, createInteractiveCheck, loadConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks, stackFollow, selectionGone } from '../src/main/wiring.js';
 import { installHooks, uninstallHooks } from '../src/main/settings-hooks.js';
 import { installCodexHooksFile, removeCodexHooksFile, codexHookCommand } from '../src/main/codex-hooks.js';
 import { permissionAllow, permissionDeny, choiceAnswer, stopReply } from '../src/main/answers.js';
@@ -815,4 +815,17 @@ test('v1.9: encodeAnswer answers a Codex reply card in Codex\'s format', () => {
   const cx = { ...reply, source: 'codex' };
   assert.deepEqual(encodeAnswer(cx, { kind: 'reply', text: 'carry on' }), stopReply('carry on', 'codex'));
   assert.deepEqual(encodeAnswer(reply, { kind: 'reply', text: 'carry on' }), stopReply('carry on'));
+});
+
+test('selectionGone: collapsing the HUD keeps the chat you opened (it comes back on expand); a gone chat or a hidden HUD close it', () => {
+  const picked = userSelect({ ...STACK_INIT }, { id: 's1', rowY: 40 }, []);
+  const col = { ...HUD, collapsed: true };
+  assert.equal(panelShows(picked, SNAP, col).detailId, null, 'collapsed: its details are not shown');
+  assert.equal(selectionGone(picked, SNAP, col), false, 'but collapsing alone does not forget it');
+  assert.equal(panelShows(picked, SNAP, HUD).detailId, 's1', 'expanded again: back');
+  assert.equal(selectionGone(picked, { agents: [{ id: 's2' }] }, col), true, 'the chat left the list');
+  assert.equal(selectionGone(picked, SNAP, { ...HUD, visible: false }), true, 'the HUD was hidden');
+  assert.equal(selectionGone(picked, SNAP, HUD), false);
+  assert.equal(selectionGone({ ...STACK_INIT }, SNAP, col), false, 'nothing selected');
+  assert.equal(selectionGone({ ...picked, auto: true }, { agents: [] }, HUD), false, 'a card-made selection waits for its card');
 });

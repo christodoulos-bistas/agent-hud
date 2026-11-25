@@ -23,7 +23,7 @@ import { createSideLog } from './side-log.js';
 import { createSideQuestions } from './side-questions.js';
 import { createVscodeReader, VSCODE_STORAGE } from './vscode-threads.js';
 import { openCommandFor, resolveCodeCmd, canOpen, CODEX_ACTIVATE, chatLinkFor, createChatOpener, VSCODE_TITLES_PS } from './focus.js';
-import { encodeAnswer, placeBounds, anchorFrom, anchorPoint, snapBounds, isAnchor, panelBounds, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, stackFollow, userSelect, panelShows, createThrottle, createInteractiveCheck, loadConfig, saveConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks } from './wiring.js';
+import { encodeAnswer, placeBounds, anchorFrom, anchorPoint, snapBounds, isAnchor, panelBounds, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, stackFollow, userSelect, panelShows, selectionGone, createThrottle, createInteractiveCheck, loadConfig, saveConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks } from './wiring.js';
 
 const SRC = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const INDEX = path.join(SRC, 'renderer', 'index.html');
@@ -161,10 +161,10 @@ const pushNow = guarded('push', () => {
   // hasn't seen brings a hidden stack back.
   pick = stackUpdate(pick, snap.cards);
   ({ state: pick, follow } = stackFollow(pick, snap.cards, follow, snap.agents, Date.now()));
-  // A selection the user made closes when its agent left the list, or the HUD was hidden or collapsed.
-  // One an expanded card made stays until the card goes (its agent can be missing from the list for a
-  // poll or two; the panel shows no details meanwhile).
-  if (pick.selected && !pick.auto && !panelNow(snap).detailId) pick = userSelect(pick, null, snap.cards);
+  // A selection the user made closes when its agent left the list or the HUD was hidden; collapsing only
+  // hides it until the HUD expands again (selectionGone). One an expanded card made stays until the card goes
+  // (its agent can be missing from the list for a poll or two; the panel shows no details meanwhile).
+  if (!quitting && selectionGone(pick, snap, hudState())) pick = userSelect(pick, null, snap.cards);
   // v1.7: the chat whose details are open has been seen: its finished turn doesn't stay lit.
   const shown = panelNow(snap).detailId;
   if (shown != null && store.markSeen(String(shown))) snap = store.snapshot();
