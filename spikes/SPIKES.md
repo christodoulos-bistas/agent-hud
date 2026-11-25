@@ -693,3 +693,34 @@ through `bridge.cmd` to `ask-receiver.mjs` (nothing written to `~/.codex`). Scri
   blocked tool call, not an answered question.
 - Not tested: the interactive app/TUI (expected the same: the hook runs before the tool), `request_user_input_async`,
   and how long Codex waits on a held PreToolUse (the HUD gives Codex PreToolUse 10 s today; the bridge waits 5 s).
+
+## Live check - Codex questions (v0.2.4)
+
+RUN 2026-11-25, Codex 0.167.0-alpha.4.1. Setup: an isolated dev HUD (temp userData, port 47911,
+`--remote-debugging-port=9333`); one real `codex exec --enable default_mode_request_user_input` in a scratch folder,
+hooked through the real `resources/codex-bridge.cjs` by `-c hooks.{SessionStart,UserPromptSubmit,PreToolUse,Stop}`
+overrides (timeout 600); a `.cmd` set `APPDATA` to a temp `agent-hudconfig.json` holding the dev port and secret,
+with a tap logging each event, its time and the bridge's answer. The panel was driven over CDP (Playwright).
+
+| Check | Result |
+| --- | --- |
+| The question arrives as a choice card on the Codex row (collapsed bubble "? Color · 2 options", opens on click) | ✓ |
+| The card: header chip, question, both options with descriptions, "Something else…", Answer, the 60 s timer | ✓ |
+| Answer **Blue** from the panel | the bridge returned the deny with "…answer their chats:
+
+Color: Blue" after 34 s; Codex answered `ANSWER=Blue` ✓ |
+| Leave it: the 60 s hold runs out | the bridge returned empty after 60 s; Codex ran the tool, exec refused it, `ANSWER=NONE` ✓ |
+| SessionStart, UserPromptSubmit, Stop | answered in 55-66 ms each (the long wait is for the question only) ✓ |
+
+- An exec chat has no window, so its card has no "open window" button (`canOpen` false); the timer is its only hand-back.
+- The first run looked like a failure: the card waited as a collapsed bubble, the driver never opened it, and the hold ran
+  out. Not a HUD fault.
+
+### By hand (PENDING)
+
+| Host | Card appears | Answer lands | "open window" hands it back to Codex |
+| --- | --- | --- | --- |
+| Codex app (Plan mode) | | | |
+| Codex CLI (interactive, Plan mode) | | | |
+
+- After installing this version: did Codex ask you to trust the HUD's PreToolUse hook again, or did auto-trust handle it?
