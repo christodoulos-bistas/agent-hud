@@ -107,3 +107,22 @@ test('package.json ships both resources and never disables RunAsNode', () => {
   assert.doesNotMatch(text, /runAsNode"?\s*:\s*false/i);
   assert.doesNotMatch(text, /electronFuses/);
 });
+
+test('codex questions final review M1: a bridge stuck before forwarding gives up in time, silently, exit 0', async () => {
+  const { spawn } = await import('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-bridge-pre-'));
+  // stdin is never ended: the bridge waits in readStdin, the phase forward()'s own timer does not cover.
+  const child = spawn(process.execPath, [path.join(root, 'resources', 'codex-bridge.cjs')], {
+    stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, APPDATA: dir, AGENT_HUD_BRIDGE_PRE_MS: '300' },
+  });
+  let out = '';
+  child.stdout.on('data', (c) => { out += c; });
+  const t0 = Date.now();
+  const code = await new Promise((resolve) => {
+    const kill = setTimeout(() => { child.kill(); resolve('still running after 4 s'); }, 4000);
+    child.on('exit', (c) => { clearTimeout(kill); resolve(c); });
+  });
+  assert.equal(code, 0);
+  assert.equal(out, '', 'prints nothing');
+  assert.ok(Date.now() - t0 < 3000);
+});

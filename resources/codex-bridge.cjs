@@ -76,8 +76,14 @@ function readStdin() {
   });
 }
 
+// Reading stdin and the config come before forward()'s own timers. Codex now gives PreToolUse 600 s (a question
+// card), so this phase gets its own cap, under the 10 s every other tool had: past it, answer nothing and exit 0.
+// AGENT_HUD_BRIDGE_PRE_MS shortens it for tests only.
+const PRE_MS = Number(process.env.AGENT_HUD_BRIDGE_PRE_MS) || 8000;
+
 async function main() {
   let out = '';
+  const watchdog = setTimeout(() => process.exit(0), PRE_MS);
   try {
     const input = await readStdin();
     const cfg = readConfig(path.join(process.env.APPDATA || '', 'agent-hud', 'config.json'));
@@ -85,9 +91,11 @@ async function main() {
       let eventName;
       let toolName;
       try { ({ hook_event_name: eventName, tool_name: toolName } = JSON.parse(input)); } catch { /* unparsable: default timeout */ }
+      clearTimeout(watchdog); // forward() bounds itself from here
       out = await forward(input, { ...cfg, timeoutMs: timeoutFor(eventName, toolName) });
     }
   } catch { out = ''; }
+  clearTimeout(watchdog);
   if (out) process.stdout.write(out, () => process.exit(0));
   else process.exit(0);
 }
