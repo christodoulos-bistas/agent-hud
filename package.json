@@ -44,7 +44,8 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "include": "build/installer.nsh"
+      "include": "build/installer.nsh",
+      "license": "LICENSE"
     },
     "asar": true,
     "extraResources": [
@@ -55,6 +56,10 @@
           "codex-bridge.cjs",
           "codex-hook.cmd"
         ]
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE"
       }
     ]
   }

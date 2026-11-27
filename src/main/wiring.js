@@ -239,6 +239,27 @@ export function selectionGone(state, snapshot, hud = {}) {
   return panelShows(state, snapshot, { ...hud, collapsed: false }).detailId == null;
 }
 
+// v1.10: the tray's "About Agent HUD" box (GPL v3: say who made it, on what terms, and where the source is).
+export const ABOUT_URLS = Object.freeze({
+  repo: 'https://github.com/christodoulos-bistas/agent-hud',
+  license: 'https://github.com/christodoulos-bistas/agent-hud/blob/main/LICENSE',
+});
+const ABOUT_BUTTONS = ['View license', 'Open on GitHub', 'OK'];
+export function aboutBox(version) {
+  return {
+    type: 'info',
+    title: 'About Agent HUD',
+    message: `Agent HUD ${version}`,
+    detail: 'Copyright © 2026 christodoulos-bistas\nFree software under the GNU General Public License v3. It comes with no warranty.\n\nThe source code is on GitHub.',
+    buttons: [...ABOUT_BUTTONS],
+    defaultId: 2,
+    cancelId: 2,
+    noLink: true,
+  };
+}
+// The clicked button: View license, Open on GitHub, or nothing (OK, Esc, ✕).
+export const aboutAction = (index) => (index === 0 ? 'license' : index === 1 ? 'github' : null);
+
 // The panel's ✕ names the agent it was showing; it closes the panel only if that agent is still the
 // selected one. A question can switch the panel to its own agent while the pointer is down on ✕, and
 // that close must not dismiss the new question (M2).

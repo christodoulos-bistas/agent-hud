@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { encodeAnswer, dockBounds, placeBounds, anchorFrom, anchorPoint, snapBounds, panelBounds, panelTarget, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, userSelect, stackVisible, panelShows, createThrottle, createInteractiveCheck, loadConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks, stackFollow, selectionGone } from '../src/main/wiring.js';
+import { encodeAnswer, dockBounds, placeBounds, anchorFrom, anchorPoint, snapBounds, panelBounds, panelTarget, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, userSelect, stackVisible, panelShows, createThrottle, createInteractiveCheck, loadConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks, stackFollow, selectionGone, aboutBox, aboutAction, ABOUT_URLS } from '../src/main/wiring.js';
 import { installHooks, uninstallHooks } from '../src/main/settings-hooks.js';
 import { installCodexHooksFile, removeCodexHooksFile, codexHookCommand } from '../src/main/codex-hooks.js';
 import { permissionAllow, permissionDeny, choiceAnswer, stopReply } from '../src/main/answers.js';
@@ -828,4 +828,23 @@ test('selectionGone: collapsing the HUD keeps the chat you opened (it comes back
   assert.equal(selectionGone(picked, SNAP, HUD), false);
   assert.equal(selectionGone({ ...STACK_INIT }, SNAP, col), false, 'nothing selected');
   assert.equal(selectionGone({ ...picked, auto: true }, { agents: [] }, HUD), false, 'a card-made selection waits for its card');
+});
+
+test('v1.10: the About box says version, copyright and GPL v3, with View license / Open on GitHub / OK', () => {
+  const b = aboutBox('1.2.5');
+  assert.equal(b.title, 'About Agent HUD');
+  assert.equal(b.message, 'Agent HUD 1.2.5');
+  assert.equal(b.detail, 'Copyright © 2026 christodoulos-bistas\nFree software under the GNU General Public License v3. It comes with no warranty.\n\nThe source code is on GitHub.');
+  assert.deepEqual(b.buttons, ['View license', 'Open on GitHub', 'OK']);
+  assert.equal(b.defaultId, 2); assert.equal(b.cancelId, 2);
+  assert.deepEqual([0, 1, 2, -1, undefined].map(aboutAction), ['license', 'github', null, null, null]);
+  assert.equal(ABOUT_URLS.repo, 'https://github.com/christodoulos-bistas/agent-hud');
+  assert.equal(ABOUT_URLS.license, 'https://github.com/christodoulos-bistas/agent-hud/blob/main/LICENSE');
+});
+
+test('v1.10: the installer shows the license and the app ships it', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
+  assert.equal(pkg.build.nsis.license, 'LICENSE');
+  assert.ok(pkg.build.extraResources.some((r) => (typeof r === 'string' ? r === 'LICENSE' : r.from === 'LICENSE')), 'LICENSE goes to resources/');
+  assert.ok(fs.existsSync(path.join(import.meta.dirname, '..', 'LICENSE')));
 });
