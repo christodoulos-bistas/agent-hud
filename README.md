@@ -112,3 +112,7 @@ npm run dev   # a dev build that never touches your real Claude Code settings
 
 Designs live in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`, and the experiments behind
 them in `spikes/SPIKES.md`.
+
+## License
+
+[MIT](LICENSE)
