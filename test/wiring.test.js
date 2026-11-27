@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { encodeAnswer, dockBounds, placeBounds, anchorFrom, anchorPoint, snapBounds, panelBounds, panelTarget, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, userSelect, stackVisible, panelShows, createThrottle, createInteractiveCheck, loadConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks, stackFollow, selectionGone, aboutBox, aboutAction, ABOUT_URLS } from '../src/main/wiring.js';
+import { encodeAnswer, dockBounds, placeBounds, anchorFrom, anchorPoint, snapBounds, panelBounds, panelTarget, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, userSelect, stackVisible, panelShows, createThrottle, createInteractiveCheck, loadConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks, stackFollow, selectionGone, aboutBox, aboutAction, ABOUT_URLS, licenseFile } from '../src/main/wiring.js';
 import { installHooks, uninstallHooks } from '../src/main/settings-hooks.js';
 import { installCodexHooksFile, removeCodexHooksFile, codexHookCommand } from '../src/main/codex-hooks.js';
 import { permissionAllow, permissionDeny, choiceAnswer, stopReply } from '../src/main/answers.js';
@@ -847,4 +847,13 @@ test('v1.10: the installer shows the license and the app ships it', () => {
   assert.equal(pkg.build.nsis.license, 'LICENSE');
   assert.ok(pkg.build.extraResources.some((r) => (typeof r === 'string' ? r === 'LICENSE' : r.from === 'LICENSE')), 'LICENSE goes to resources/');
   assert.ok(fs.existsSync(path.join(import.meta.dirname, '..', 'LICENSE')));
+});
+
+test('v1.10 final review: the shipped license is LICENSE.txt (Windows opens .txt in a text viewer); a dev run uses the repo LICENSE', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
+  assert.ok(pkg.build.extraResources.some((r) => r.from === 'LICENSE' && r.to === 'LICENSE.txt'));
+  assert.deepEqual(licenseFile({ packaged: true, resourcesPath: 'C:/P/resources', appPath: 'C:/P/resources/app.asar' }),
+    { file: path.join('C:/P/resources', 'LICENSE.txt'), viewer: 'default' });
+  assert.deepEqual(licenseFile({ packaged: false, resourcesPath: 'x', appPath: 'C:/repo' }),
+    { file: path.join('C:/repo', 'LICENSE'), viewer: 'notepad' }, 'no extension: open it in Notepad, not the "open with" picker');
 });

@@ -23,7 +23,7 @@ import { createSideLog } from './side-log.js';
 import { createSideQuestions } from './side-questions.js';
 import { createVscodeReader, VSCODE_STORAGE } from './vscode-threads.js';
 import { openCommandFor, resolveCodeCmd, canOpen, CODEX_ACTIVATE, chatLinkFor, createChatOpener, VSCODE_TITLES_PS } from './focus.js';
-import { encodeAnswer, placeBounds, anchorFrom, anchorPoint, snapBounds, isAnchor, panelBounds, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, stackFollow, userSelect, panelShows, selectionGone, aboutBox, aboutAction, ABOUT_URLS, createThrottle, createInteractiveCheck, loadConfig, saveConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks } from './wiring.js';
+import { encodeAnswer, placeBounds, anchorFrom, anchorPoint, snapBounds, isAnchor, panelBounds, STACK_INIT, stackUpdate, stackExpand, stackHide, stackShow, stackFollow, userSelect, panelShows, selectionGone, aboutBox, aboutAction, ABOUT_URLS, licenseFile, createThrottle, createInteractiveCheck, loadConfig, saveConfig, soundFileOk, readSoundFile, settingsTarget, codexTarget, codexOfferDue, codexTrustDue, codexStatus, codexStatusLabel, removeHooksCli, guarded, releaseFocusOf, closeApplies, devOverrides, planFileOk, hooksWanted, hookSync, forgetHooks } from './wiring.js';
 
 const SRC = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const INDEX = path.join(SRC, 'renderer', 'index.html');
@@ -1014,8 +1014,8 @@ function refreshMenu() {
 }
 
 // v1.10: the tray's About box, a native message box with no parent window (the HUD never takes the focus).
-// "View license" opens the LICENSE shipped in resources/ (the repo root in a dev run), else its GitHub page.
-// Never throws: a failure only logs.
+// "View license" opens resources/LICENSE.txt in the default text viewer (a dev run: the repo's LICENSE in
+// Notepad; licenseFile), else its GitHub page. Never throws: a failure only logs.
 function showAbout() {
   try {
     dialog.showMessageBox(aboutBox(app.getVersion())).then(({ response }) => {
@@ -1023,8 +1023,12 @@ function showAbout() {
       const web = (url) => shell.openExternal(url).catch((err) => log('about', err));
       if (act === 'github') return web(ABOUT_URLS.repo);
       if (act !== 'license') return undefined;
-      const file = path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'LICENSE');
+      const { file, viewer } = licenseFile({ packaged: app.isPackaged, resourcesPath: process.resourcesPath, appPath: app.getAppPath() });
       if (!fs.existsSync(file)) return web(ABOUT_URLS.license);
+      if (viewer === 'notepad') {
+        execFile('notepad.exe', [file], { windowsHide: false }, (err) => { if (err) log('about license', err.message); });
+        return undefined;
+      }
       return shell.openPath(file).then((err) => { if (err) { log('about license', err); web(ABOUT_URLS.license); } });
     }).catch((err) => log('about', err));
   } catch (err) { log('about', err); }

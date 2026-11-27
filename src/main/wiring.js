@@ -257,6 +257,14 @@ export function aboutBox(version) {
     noLink: true,
   };
 }
+// Where "View license" finds the text and how to open it. The installer ships it as resources/LICENSE.txt, which
+// Windows opens in the default text viewer; a dev run only has the repo's LICENSE (no extension, so Windows would
+// show its "how do you want to open this file?" picker): Notepad opens that one.
+export function licenseFile({ packaged, resourcesPath, appPath }) {
+  return packaged
+    ? { file: path.join(resourcesPath, 'LICENSE.txt'), viewer: 'default' }
+    : { file: path.join(appPath, 'LICENSE'), viewer: 'notepad' };
+}
 // The clicked button: View license, Open on GitHub, or nothing (OK, Esc, ✕).
 export const aboutAction = (index) => (index === 0 ? 'license' : index === 1 ? 'github' : null);
 
