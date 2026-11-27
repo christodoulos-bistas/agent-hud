@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/christodoulos-bistas/agent-hud/releases/latest"><b>⬇ Download for Windows</b></a>
+</p>
+
+<p align="center">
   <img src="docs/images/hero.png" width="820" alt="The Agent HUD window listing five chats, next to its side panel answering a permission prompt">
 </p>
 
@@ -68,9 +72,9 @@ A chat changes class as its work changes, so you can tell at a glance what each 
 
 Agent HUD runs on **Windows 10/11 (64-bit)**. You need Claude Code, Codex, or both.
 
-1. Get the installer, `Agent HUD Setup <version>.exe`. There's no download on GitHub yet, so build it as
-   shown below (or get it from someone who has). It isn't code-signed yet, so if Windows says
-   *"Windows protected your PC"*, click **More info → Run anyway**.
+1. Download the installer from the [latest release](https://github.com/christodoulos-bistas/agent-hud/releases/latest)
+   and run it. It isn't code-signed yet, so if Windows says *"Windows protected your PC"*, click
+   **More info → Run anyway**.
 2. On first start, click **Yes, add the hooks** to connect it to Claude Code (and to Codex, if you have it).
 3. That's it. Chats you already have open appear the next time they do something.
 
