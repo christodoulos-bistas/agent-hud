@@ -50,3 +50,11 @@ test('codex questions final review M2: answering a Codex question closes its ste
   const answer = src.slice(src.indexOf('function answerCard'), src.indexOf('\n}\n', src.indexOf('function answerCard')));
   assert.match(answer, /item\.kind === 'choice' && item\.source === 'codex'\) store\.questionAnswered\(item\)/);
 });
+
+test('v1.10: the tray has "About Agent HUD" just before Quit, and About never throws', () => {
+  const about = src.indexOf("label: 'About Agent HUD'");
+  assert.ok(about > 0 && about < src.indexOf("label: 'Quit'"), 'About sits before Quit');
+  const fn = src.slice(src.indexOf('function showAbout'), src.indexOf('\n}\n', src.indexOf('function showAbout')));
+  assert.match(fn, /aboutBox\(app\.getVersion\(\)\)/);
+  assert.match(fn, /ABOUT_URLS\.license/, 'falls back to the GitHub license page');
+});
