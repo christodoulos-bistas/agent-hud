@@ -115,4 +115,5 @@ them in `spikes/SPIKES.md`.
 
 ## License
 
-[MIT](LICENSE)
+Copyright © 2026 christodoulos-bistas. Agent HUD is free software under the [GNU GPL v3](LICENSE): you may use,
+share and change it, and any version you share must stay open source under the same license.
